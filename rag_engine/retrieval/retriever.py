@@ -2,8 +2,11 @@
 
 import logging
 import threading
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from pathlib import Path
+
+import numpy as np
+from numpy.typing import NDArray
 
 from rag_engine.chunking.models import Chunk
 from rag_engine.embeddings import Embedder
@@ -84,9 +87,21 @@ class Retriever:
             logger.info("index_repaired", extra={"dropped": len(ghosts), "embedded": len(missing)})
         return retriever
 
-    def index(self, chunks: Sequence[Chunk]) -> None:
-        """Make chunks searchable, replacing everything known about their documents."""
-        entries = self._embed(chunks)  # slow, so searches go on meanwhile
+    def index(
+        self, chunks: Sequence[Chunk], vectors: Mapping[str, NDArray[np.float32]] | None = None
+    ) -> None:
+        """Make chunks searchable, replacing everything known about their documents.
+
+        Args:
+            chunks: All chunks of one or more documents.
+            vectors: Vectors known from an earlier run by chunk ID. The others are computed.
+        """
+        known = vectors or {}
+        # Slow, so searches go on meanwhile.
+        entries = self._embed([chunk for chunk in chunks if chunk.chunk_id not in known])
+        entries += [
+            _entry(chunk, known[chunk.chunk_id]) for chunk in chunks if chunk.chunk_id in known
+        ]
         with self._lock:
             for document_id, knowledge_base_id in {
                 (chunk.document_id, chunk.knowledge_base_id) for chunk in chunks
@@ -94,6 +109,18 @@ class Retriever:
                 self.remove_document(document_id, knowledge_base_id)
             self._vectors.add(entries)
             self._remember(chunks)
+
+    def vector(self, chunk_id: str) -> NDArray[np.float32]:
+        """Return the vector of an indexed chunk.
+
+        Raises:
+            KeyError: If there is no such chunk.
+        """
+        with self._lock:
+            entry = self._vectors.get(chunk_id)
+        if entry is None:
+            raise KeyError(chunk_id)
+        return entry.vector
 
     def remove_document(self, document_id: str, knowledge_base_id: str) -> None:
         """Forget a document. Unknown documents are ignored."""
@@ -161,10 +188,7 @@ class Retriever:
 
     def _embed(self, chunks: Sequence[Chunk]) -> list[VectorEntry]:
         vectors = self._embedder.embed_documents([chunk.text for chunk in chunks])
-        return [
-            VectorEntry(chunk.chunk_id, chunk.document_id, chunk.knowledge_base_id, vector)
-            for chunk, vector in zip(chunks, vectors, strict=True)
-        ]
+        return [_entry(chunk, vector) for chunk, vector in zip(chunks, vectors, strict=True)]
 
     def _remember(self, chunks: Sequence[Chunk]) -> None:
         for chunk in chunks:
@@ -177,6 +201,10 @@ class Retriever:
 
     def _forget(self, matches: Callable[[Chunk], bool]) -> None:
         self._chunks = {key: chunk for key, chunk in self._chunks.items() if not matches(chunk)}
+
+
+def _entry(chunk: Chunk, vector: NDArray[np.float32]) -> VectorEntry:
+    return VectorEntry(chunk.chunk_id, chunk.document_id, chunk.knowledge_base_id, vector)
 
 
 def _combine(

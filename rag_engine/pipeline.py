@@ -44,7 +44,6 @@ class AnswerStatus(StrEnum):
     """Cites at least one passage it was given."""
     UNVERIFIED = "unverified"
     """The model cited nothing, or its reply does not seem to answer the question."""
-    """Cites nothing valid, so the reader cannot check it."""
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
     """The documents do not hold the answer."""
 

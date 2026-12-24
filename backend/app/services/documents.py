@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from backend.app.core.config import Settings
 from backend.app.core.errors import AppError
 from backend.app.database.session import Sessions
-from backend.app.models import Document, DocumentStatus
+from backend.app.models import Document, DocumentFile, DocumentStatus
 from backend.app.services.indexing import file_path
 from rag_engine.ingestion import DocumentFormat
 from rag_engine.ingestion.errors import ContentMismatchError, FileTooLargeError
@@ -66,7 +66,8 @@ def store_upload(
             sha256=sha256_of(temporary),
             status=DocumentStatus.PENDING,
         )
-        _record(sessions, document, temporary, file_path(settings, document))
+        target = None if settings.stateless else file_path(settings, document)
+        _record(sessions, document, temporary, target)
         return document
     finally:
         temporary.unlink(missing_ok=True)
@@ -90,14 +91,17 @@ def _check_mime(content_type: str | None, document_format: DocumentFormat) -> No
         )
 
 
-def _record(sessions: Sessions, document: Document, source: Path, target: Path) -> None:
-    """Insert the row and move the file into place, or do neither."""
+def _record(sessions: Sessions, document: Document, source: Path, target: Path | None) -> None:
+    """Insert the row and keep the file, or do neither. Without a target, the database keeps it."""
     try:
         with sessions.begin() as session:
             session.add(document)
             session.flush()  # the unique constraint decides between simultaneous uploads
-            target.parent.mkdir(parents=True, exist_ok=True)
-            source.replace(target)
+            if target:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source.replace(target)
+            else:
+                session.add(DocumentFile(document_id=document.id, content=source.read_bytes()))
     except IntegrityError as error:
         with sessions() as session:
             existing = session.scalar(
@@ -115,7 +119,8 @@ def _record(sessions: Sessions, document: Document, source: Path, target: Path) 
             details={"document_id": str(existing)},
         ) from error
     except BaseException:
-        target.unlink(missing_ok=True)
+        if target:
+            target.unlink(missing_ok=True)
         raise
 
 

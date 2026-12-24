@@ -5,7 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import CheckConstraint, Index, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.models.base import Base, Identified, Timestamped, owned_by
@@ -67,6 +67,17 @@ class Document(Identified, Timestamped, Base):
     indexed_at: Mapped[datetime | None]
 
 
+class DocumentFile(Base):
+    """The uploaded file itself. Only stateless servers keep it here, others on their disk."""
+
+    __tablename__ = "document_files"
+
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    content: Mapped[bytes]
+
+
 class ChunkRow(Base):
     """A passage. Its ID also identifies its vector in the index file."""
 
@@ -87,7 +98,10 @@ class ChunkRow(Base):
 
 
 class EmbeddingRow(Identified, Base):
-    """Which model made the vector of a chunk. The vector itself is in the index file."""
+    """Which model made the vector of a chunk.
+
+    The vector itself is in the index file, and only stateless servers keep it here.
+    """
 
     __tablename__ = "embeddings"
     __table_args__ = (UniqueConstraint("chunk_id", "model", "index_version"),)
@@ -97,3 +111,5 @@ class EmbeddingRow(Identified, Base):
     dimension: Mapped[int]
     index_version: Mapped[int]
     created_at: Mapped[datetime]
+    vector: Mapped[bytes | None]
+    """32-bit floats, lowest byte first."""

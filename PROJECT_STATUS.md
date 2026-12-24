@@ -33,8 +33,8 @@ Last run 2026-12-24 on Python 3.13:
 
 | Check | Result |
 |---|---|
-| Unit and integration tests | 439 passed |
-| API tests on PostgreSQL 16 | 88 passed |
+| Unit and integration tests | 445 passed |
+| API tests on PostgreSQL 16 | 98 passed |
 | Frontend tests | 30 passed |
 | Ruff, mypy (strict), ESLint, TypeScript | no findings |
 | [CI on GitHub](https://github.com/ladanikirtan10-cyber/RAGForge/actions): Python 3.11 and 3.13, frontend, containers | first run passed |

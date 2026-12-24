@@ -123,3 +123,28 @@ def test_lists_installed_models():
 
     assert ollama(ollama_tags).list_models() == ["a", "b"]
     assert openai(openai_models).list_models() == ["m"]
+
+
+def test_a_changing_key_is_read_for_every_request():
+    keys = iter(["first", "second", None])
+    seen = []
+
+    def server(request):
+        seen.append(request.headers.get("Authorization"))
+        return httpx.Response(200, json={"data": []})
+
+    model = OpenAICompatibleModel(
+        "m", "http://llm/v1", api_key=lambda: next(keys), transport=httpx.MockTransport(server)
+    )
+    for _ in range(3):
+        model.list_models()
+    assert seen == ["Bearer first", "Bearer second", None]
+
+
+@pytest.mark.parametrize("status", [402, 429])
+def test_a_used_up_limit_is_explained(status):
+    transport = httpx.MockTransport(lambda request: httpx.Response(status))
+    model = OpenAICompatibleModel("m", "http://llm/v1", transport=transport)
+    with pytest.raises(LLMError, match="limit") as error:
+        model.list_models()
+    assert error.value.code == "llm_unavailable"

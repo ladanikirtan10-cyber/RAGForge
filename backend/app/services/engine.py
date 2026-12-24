@@ -3,6 +3,7 @@
 import logging
 import threading
 import time
+import uuid
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeoutError
@@ -14,15 +15,18 @@ from sqlalchemy import select
 
 from backend.app.core.config import Settings
 from backend.app.core.errors import AppError
+from backend.app.core.middleware import vercel_identity
 from backend.app.database.session import Sessions
 from backend.app.models import ChunkRow, Document, DocumentStatus
-from rag_engine.chunking import Chunk, ChunkingStrategy
+from backend.app.services.shared_index import SharedIndex, as_chunk
+from rag_engine.chunking import Chunk
 from rag_engine.embeddings import Embedder, EmbeddingEngine
 from rag_engine.generation import LanguageModel, OllamaModel, OpenAICompatibleModel
 from rag_engine.ingestion import DocumentIngestor
 from rag_engine.pipeline import RAGPipeline
 from rag_engine.reranking import CrossEncoderScorer, PassageScorer
 from rag_engine.retrieval import Retriever
+from rag_engine.vector_store import NumpyVectorStore
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +59,11 @@ def load_models(settings: Settings) -> EngineModels:
         if name and name != settings.llm_model:
             # Hosted models cost money, so the operator decides which one is used.
             raise AppError(422, "invalid_request", "The model is fixed by the server.")
-        key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else None
+        key: str | Callable[[], str | None] | None = None
+        if settings.llm_api_key:
+            key = settings.llm_api_key.get_secret_value()
+        elif settings.llm_vercel_identity:
+            key = vercel_identity.get
         return OpenAICompatibleModel(settings.llm_model, settings.llm_base_url, api_key=key)
 
     return EngineModels(
@@ -68,11 +76,18 @@ def load_models(settings: Settings) -> EngineModels:
 class LoadedEngine:
     """The engine, ready for use."""
 
-    def __init__(self, settings: Settings, models: EngineModels, retriever: Retriever) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        models: EngineModels,
+        retriever: Retriever,
+        shared: SharedIndex | None = None,
+    ) -> None:
         self._settings = settings
         self._models = models
         self._saving = threading.Lock()
         self.retriever = retriever
+        self.shared = shared
         self.embedder = models.embedder
         self.make_llm = models.make_llm
         self.ingestor = DocumentIngestor(settings.ingestion)
@@ -85,8 +100,15 @@ class LoadedEngine:
         )
         return pipeline, llm.name
 
+    def refresh(self, knowledge_base_id: uuid.UUID) -> None:
+        """Learn what other servers have indexed. Call this before a search."""
+        if self.shared:
+            self.shared.refresh(knowledge_base_id)
+
     def save(self) -> None:
-        """Write the vectors to disk."""
+        """Write the vectors to disk, unless the database keeps them."""
+        if self.shared:
+            return
         with self._saving:
             self.retriever.save(self._settings.index_path)
 
@@ -147,23 +169,38 @@ class EngineHost:
         started = time.perf_counter()
         try:
             models = self._loader(self._settings)
-            chunks = self._stored_chunks()
-            retriever = Retriever.restore(
-                models.embedder,
-                self._settings.index_path,
-                chunks,
-                bm25_k1=self._settings.bm25_k1,
-                bm25_b=self._settings.bm25_b,
-            )
-            engine = LoadedEngine(self._settings, models, retriever)
-            engine.save()
+            engine = self._stateless(models) if self._settings.stateless else self._restore(models)
         except Exception:
             self._failed_at = time.monotonic()
             logger.exception("engine_failed")
             raise
         seconds = round(time.perf_counter() - started, 2)
-        logger.info("engine_ready", extra={"chunks": len(chunks), "seconds": seconds})
+        logger.info("engine_ready", extra={"seconds": seconds})
         return engine
+
+    def _restore(self, models: EngineModels) -> LoadedEngine:
+        retriever = Retriever.restore(
+            models.embedder,
+            self._settings.index_path,
+            self._stored_chunks(),
+            bm25_k1=self._settings.bm25_k1,
+            bm25_b=self._settings.bm25_b,
+        )
+        engine = LoadedEngine(self._settings, models, retriever)
+        engine.save()
+        return engine
+
+    def _stateless(self, models: EngineModels) -> LoadedEngine:
+        """Start empty. Knowledge bases are read from the database when they are searched."""
+        embedder = models.embedder
+        retriever = Retriever(
+            embedder,
+            NumpyVectorStore(embedder.dimension, embedder.model_id),
+            bm25_k1=self._settings.bm25_k1,
+            bm25_b=self._settings.bm25_b,
+        )
+        shared = SharedIndex(self._sessions, retriever, embedder.model_id)
+        return LoadedEngine(self._settings, models, retriever, shared)
 
     def _stored_chunks(self) -> list[Chunk]:
         """Return the chunks of all indexed documents. The rest will be indexed again."""
@@ -173,19 +210,4 @@ class EngineHost:
             .where(Document.status == DocumentStatus.INDEXED)
         )
         with self._sessions() as session:
-            return [
-                Chunk(
-                    chunk_id=str(row.id),
-                    document_id=str(row.document_id),
-                    knowledge_base_id=str(row.knowledge_base_id),
-                    index=row.chunk_index,
-                    text=row.text,
-                    char_start=row.char_start,
-                    char_end=row.char_end,
-                    page_start=row.page_start,
-                    page_end=row.page_end,
-                    strategy=ChunkingStrategy(row.strategy),
-                    created_at=row.created_at,
-                )
-                for row in session.scalars(query)
-            ]
+            return [as_chunk(row) for row in session.scalars(query)]

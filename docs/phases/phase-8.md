@@ -40,5 +40,6 @@ Without the variable, these tests are skipped.
 
 ## Known limitations
 
-- One process only, since the indexes are in its memory. Do not add workers.
+- One process only, since the indexes are in its memory. Do not add workers. The exception is
+  [stateless mode](../VERCEL.md), in which servers read each other's work from the database.
 - Parsing has no time limit, so one very slow PDF delays those after it.

@@ -1,28 +1,43 @@
 """Indexes documents in the background."""
 
 import logging
+import tempfile
+import threading
 import time
 import uuid
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import Settings
 from backend.app.core.errors import AppError, describe
 from backend.app.database.session import Sessions
-from backend.app.models import ChunkRow, Document, DocumentStatus, EmbeddingRow, KnowledgeBase
+from backend.app.models import (
+    ChunkRow,
+    Document,
+    DocumentFile,
+    DocumentStatus,
+    EmbeddingRow,
+    KnowledgeBase,
+)
 from backend.app.services.engine import EngineHost, LoadedEngine
+from backend.app.services.shared_index import vector_to_bytes
 from rag_engine.chunking import ChunkingConfig, ChunkingStrategy
 from rag_engine.pipeline import IndexedDocument
 
 logger = logging.getLogger(__name__)
 
 _BUSY = (DocumentStatus.PENDING, DocumentStatus.PROCESSING)
+
+ABANDONED_AFTER = timedelta(minutes=10)
+"""Work of a stateless server without news for this long has stopped. No request lives as long."""
 
 
 def file_path(settings: Settings, document: Document) -> Path:
@@ -36,6 +51,8 @@ class IndexingService:
 
     The database is changed last, in one transaction. A crash before that leaves the document in
     ``processing``, and it is indexed again at the next start.
+
+    A stateless server may be stopped as soon as it has answered, so there the caller waits.
     """
 
     def __init__(self, settings: Settings, sessions: Sessions, host: EngineHost) -> None:
@@ -43,9 +60,13 @@ class IndexingService:
         self._sessions = sessions
         self._host = host
         self._executor = ThreadPoolExecutor(1, "indexing")
+        self._turn = threading.Lock()
 
     def resume(self) -> None:
         """Queue what an earlier run left unfinished."""
+        if self._settings.stateless:
+            self._give_up_abandoned()
+            return
         with self._sessions.begin() as session:
             session.execute(
                 update(Document)
@@ -61,7 +82,11 @@ class IndexingService:
             self.submit(document_id)
 
     def submit(self, document_id: uuid.UUID) -> None:
-        """Queue a document that is ``pending``."""
+        """Queue a document that is ``pending``. A stateless server indexes it right away."""
+        if self._settings.stateless:
+            with self._turn:  # one at a time, to save memory
+                self._run(document_id)
+            return
         self._executor.submit(self._run, document_id)
 
     def request_reindex(self, session: Session, document_ids: list[uuid.UUID]) -> list[uuid.UUID]:
@@ -106,6 +131,39 @@ class IndexingService:
             # Typically the database is down. The document is picked up at the next start.
             logger.exception("indexing_aborted", extra={"document_id": document_id})
 
+    def _give_up_abandoned(self) -> None:
+        """Mark what a stopped server left unfinished. Other servers may still be at work."""
+        with self._sessions.begin() as session:
+            abandoned = session.scalars(
+                update(Document)
+                .where(
+                    Document.status.in_(_BUSY), Document.updated_at < func.now() - ABANDONED_AFTER
+                )
+                .values(
+                    status=DocumentStatus.FAILED,
+                    error_code="interrupted",
+                    error_message="Indexing took too long or was cut off. Try a smaller file.",
+                    chunk_count=0,
+                )
+                .returning(Document.id)
+            ).all()
+            session.execute(delete(ChunkRow).where(ChunkRow.document_id.in_(abandoned)))
+
+    @contextmanager
+    def _file(self, document: Document) -> Iterator[Path]:
+        """Provide a document's file on disk."""
+        if not self._settings.stateless:
+            yield file_path(self._settings, document)
+            return
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / f"{document.id}.{document.format}"
+            with self._sessions() as session:
+                stored = session.get(DocumentFile, document.id)
+                if stored is None:
+                    raise AppError(404, "not_found", "The file is no longer stored.")
+                path.write_bytes(stored.content)
+            yield path
+
     def _index(self, document_id: uuid.UUID) -> None:
         with self._sessions.begin() as session:
             document = session.scalar(
@@ -125,19 +183,25 @@ class IndexingService:
         started = time.perf_counter()
         try:
             engine = self._host.get(timeout=None)
-            indexed = engine.pipeline()[0].index_file(
-                file_path(self._settings, document),
-                str(document.knowledge_base_id),
-                document_id=str(document_id),
-                filename=document.filename,
-                chunking=config,
-            )
+            with self._file(document) as path:
+                indexed = engine.pipeline()[0].index_file(
+                    path,
+                    str(document.knowledge_base_id),
+                    document_id=str(document_id),
+                    filename=document.filename,
+                    chunking=config,
+                )
             engine.save()
         except Exception as error:
             self._record_failure(document, describe(error))
             return
         milliseconds = (time.perf_counter() - started) * 1000
-        if self._record_success(document_id, engine, indexed, config, milliseconds):
+        try:
+            recorded = self._record_success(document_id, engine, indexed, config, milliseconds)
+        finally:
+            if engine.shared:
+                engine.shared.distrust(document.knowledge_base_id, document_id)
+        if recorded:
             logger.info(
                 "document_indexed",
                 extra={
@@ -204,6 +268,9 @@ class IndexingService:
                     dimension=engine.embedder.dimension,
                     index_version=row.index_version,
                     created_at=chunk.created_at,
+                    vector=vector_to_bytes(engine.retriever.vector(chunk.chunk_id))
+                    if engine.shared
+                    else None,
                 )
                 for chunk in indexed.chunks
             )

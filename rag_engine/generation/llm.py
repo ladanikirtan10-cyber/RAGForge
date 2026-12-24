@@ -68,13 +68,13 @@ class _HTTPModel:
         self,
         name: str,
         base_url: str,
-        headers: dict[str, str],
         transport: httpx.BaseTransport | None,
+        authorize: Callable[[httpx.Request], httpx.Request] | None = None,
     ) -> None:
         self.name = name
         self._client = httpx.Client(
             base_url=base_url.rstrip("/") + "/",
-            headers=headers,
+            auth=authorize,
             timeout=_TIMEOUT,
             transport=transport,
         )
@@ -136,6 +136,10 @@ class _HTTPModel:
             )
         if response.status_code in (401, 403):
             return LLMError("The model server refused the API key.", code="llm_unauthorized")
+        if response.status_code in (402, 429):
+            return LLMError(
+                "The model server has reached its limit. Try again later.", code="llm_unavailable"
+            )
         return LLMError(
             f"The model server failed with status {response.status_code}.", code="llm_failed"
         )
@@ -147,7 +151,7 @@ class OllamaModel(_HTTPModel):
     def __init__(
         self, name: str, base_url: str, *, transport: httpx.BaseTransport | None = None
     ) -> None:
-        super().__init__(name, base_url, {}, transport)
+        super().__init__(name, base_url, transport)
 
     def stream(self, messages: Sequence[ChatMessage], config: GenerationConfig) -> Iterator[str]:
         """Yield the answer piece by piece."""
@@ -178,11 +182,17 @@ class OpenAICompatibleModel(_HTTPModel):
         name: str,
         base_url: str,
         *,
-        api_key: str | None = None,
+        api_key: str | Callable[[], str | None] | None = None,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-        super().__init__(name, base_url, headers, transport)
+        """Create a client. ``api_key`` may be a function, for keys that change over time."""
+
+        def authorize(request: httpx.Request) -> httpx.Request:
+            if key := api_key() if callable(api_key) else api_key:
+                request.headers["Authorization"] = f"Bearer {key}"
+            return request
+
+        super().__init__(name, base_url, transport, authorize)
 
     def stream(self, messages: Sequence[ChatMessage], config: GenerationConfig) -> Iterator[str]:
         """Yield the answer piece by piece."""

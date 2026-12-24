@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, func, select, update
 
 from backend.app.core.config import Settings
 from backend.app.core.errors import AppError, describe
@@ -24,6 +24,7 @@ from backend.app.schemas.evaluation import EvaluationRequest
 from backend.app.schemas.query import Preferences
 from backend.app.services.access import get_knowledge_base
 from backend.app.services.engine import EngineHost
+from backend.app.services.indexing import ABANDONED_AFTER
 from backend.app.services.queries import rag_config
 from evaluation.benchmarks import BenchmarkReport, run_benchmark, standard_experiments
 from evaluation.datasets import DatasetError, bundled_datasets, load_dataset, parse_dataset
@@ -47,10 +48,15 @@ class EvaluationService:
 
     def resume(self) -> None:
         """Mark runs that a restart cut off. Their partial timings would be of no use."""
+        cut_off: list[ColumnElement[bool]] = [
+            Evaluation.status.in_([EvaluationStatus.QUEUED, EvaluationStatus.RUNNING])
+        ]
+        if self._settings.stateless:  # other servers may still be at work
+            cut_off.append(Evaluation.updated_at < func.now() - ABANDONED_AFTER)
         with self._sessions.begin() as session:
             session.execute(
                 update(Evaluation)
-                .where(Evaluation.status.in_([EvaluationStatus.QUEUED, EvaluationStatus.RUNNING]))
+                .where(*cut_off)
                 .values(
                     status=EvaluationStatus.FAILED,
                     error="The run was cut off by a restart of the server.",
@@ -76,7 +82,10 @@ class EvaluationService:
         with self._sessions.begin() as session:
             get_knowledge_base(session, user, request.knowledge_base_id)
             session.add(evaluation)
-        self._executor.submit(self._run, evaluation.id)
+        if self._settings.stateless:  # the server may stop once it has answered
+            self._run(evaluation.id)
+        else:
+            self._executor.submit(self._run, evaluation.id)
         return evaluation
 
     def close(self) -> None:
@@ -105,6 +114,7 @@ class EvaluationService:
         settings = evaluation.settings
         preferences = Preferences(**settings["preferences"])
         engine = self._host.get(timeout=None)
+        engine.refresh(evaluation.knowledge_base_id)
         pipeline, _ = engine.pipeline(preferences.model)
         indexed = (
             Document.knowledge_base_id == evaluation.knowledge_base_id,

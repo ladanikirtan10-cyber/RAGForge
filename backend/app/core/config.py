@@ -1,5 +1,6 @@
 """Settings from environment variables or a ``.env`` file."""
 
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -23,6 +24,9 @@ class Settings(BaseSettings):
 
     database_url: str
     """Such as ``postgresql+psycopg://user:password@localhost:5432/ragforge``."""
+    stateless: bool = False
+    """For servers that come and go, such as on Vercel. Files and vectors are kept in the database,
+    several servers may run at once, and indexing ends before the request that asked for it."""
     jwt_secret: SecretStr
     token_minutes: int = Field(default=720, ge=5)
     allow_registration: bool = True
@@ -40,6 +44,9 @@ class Settings(BaseSettings):
     llm_base_url: str = "http://localhost:11434"
     llm_model: str = "qwen2.5:3b"
     llm_api_key: SecretStr | None = None
+    llm_vercel_identity: bool = False
+    """Use the short-lived token that Vercel adds to each request instead of a key. Vercel's AI
+    Gateway accepts it. On other servers a client could send any token it likes."""
     llm_context_window: int = Field(default=8192, ge=1024)
 
     max_file_mb: int = Field(default=50, ge=1)
@@ -53,6 +60,12 @@ class Settings(BaseSettings):
     """Questions, uploads and evaluations per minute and user."""
     rate_limit_default: int = Field(default=600, ge=1)
     """All requests per minute and user."""
+
+    @field_validator("database_url")
+    @classmethod
+    def _with_driver(cls, value: str) -> str:
+        """Hosting providers leave out the driver, or use the old name of the scheme."""
+        return re.sub("^postgres(ql)?://", "postgresql+psycopg://", value)
 
     @field_validator("jwt_secret")
     @classmethod

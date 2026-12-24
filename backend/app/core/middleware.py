@@ -3,6 +3,7 @@
 import logging
 import time
 import uuid
+from contextvars import ContextVar
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -10,6 +11,9 @@ from backend.app.core.errors import AppError, error_response
 from backend.app.core.logging import request_id
 
 logger = logging.getLogger(__name__)
+
+vercel_identity: ContextVar[str | None] = ContextVar("vercel_identity", default=None)
+"""The token with which Vercel vouches for this deployment, during a request."""
 
 UPLOAD_PATH = "/api/documents/upload"
 _MEBIBYTE = 1024 * 1024
@@ -38,6 +42,8 @@ class RequestMiddleware:
             return
         identifier = uuid.uuid4().hex[:16]
         token = request_id.set(identifier)
+        identity = dict(scope["headers"]).get(b"x-vercel-oidc-token")
+        identity_token = vercel_identity.set(identity.decode("latin-1") if identity else None)
         started = time.perf_counter()
         status = 500
 
@@ -65,6 +71,7 @@ class RequestMiddleware:
                 },
             )
             request_id.reset(token)
+            vercel_identity.reset(identity_token)
 
 
 class BodyLimitMiddleware:

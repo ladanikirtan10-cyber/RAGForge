@@ -12,6 +12,7 @@ from backend.app.models.evaluation import Evaluation, EvaluationResult, Evaluati
 from backend.app.models.knowledge import (
     ChunkRow,
     Document,
+    DocumentFile,
     DocumentStatus,
     EmbeddingRow,
     KnowledgeBase,
@@ -23,6 +24,7 @@ __all__ = [
     "ChunkRow",
     "Conversation",
     "Document",
+    "DocumentFile",
     "DocumentStatus",
     "EmbeddingRow",
     "Evaluation",

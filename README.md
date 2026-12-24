@@ -189,6 +189,7 @@ cd frontend && npm run lint && npm test && npm run build
 
 - [Architecture](docs/ARCHITECTURE.md): design, technology choices, risks
 - [Evaluation](docs/EVALUATION.md): metrics, dataset format, results
+- [Running on Vercel](docs/VERCEL.md): setup, differences, limits
 - [Security](docs/SECURITY.md): measures, tests, known gaps
 - [Project status](PROJECT_STATUS.md) and [checklist](docs/IMPLEMENTATION_CHECKLIST.md)
 - Phases: [1 Ingestion](docs/phases/phase-1.md), [2 Chunking](docs/phases/phase-2.md),

@@ -7,6 +7,7 @@
 !backend
 !frontend
 !docker/nginx.conf
+!docker/vercel.Dockerfile
 **/__pycache__
 **/node_modules
 **/dist

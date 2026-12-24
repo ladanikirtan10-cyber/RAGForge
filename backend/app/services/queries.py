@@ -106,7 +106,9 @@ class QueryService:
                 )
             )
             source_names = {str(document_id): name for document_id, name in names}
-        pipeline, model = self._host.get().pipeline(preferences.model)
+        engine = self._host.get()
+        engine.refresh(request.knowledge_base_id)
+        pipeline, model = engine.pipeline(preferences.model)
         return PreparedQuery(
             request=request,
             config=rag_config(preferences, self._settings),

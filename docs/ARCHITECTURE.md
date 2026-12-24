@@ -90,6 +90,10 @@ The indexes live in the memory of the API process. Several worker processes woul
 own copy and drift apart. So there is one worker, with a background thread for indexing.
 Scaling out needs a separate index service or pgvector, which the vector store interface allows.
 
+Where servers come and go, as on [Vercel](VERCEL.md), a stateless mode takes over: vectors and files are in
+PostgreSQL, and before a search each server compares the versions of the documents with those in its memory
+and reads what has changed. It costs one small query per search and keeps the index code the same.
+
 ### 3.6 Retrieved text is data, never instructions
 
 Passages go into the prompt inside marked blocks, separate from the system instructions. The LLM
