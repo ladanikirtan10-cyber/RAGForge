@@ -18,67 +18,70 @@ A box is ticked only when the item is implemented, tested and has been run.
 
 ## Phase 2: Chunking and embeddings
 
-- [ ] Fixed-size, sliding-window, recursive and semantic chunking
-- [ ] Chunk metadata: IDs, index, page, offsets, strategy, timestamp
-- [ ] Validation of chunk size and overlap, including the model's token limit
-- [ ] Embedding engine: single, batch, caching, normalisation, dimension check, versioning
+- [x] Fixed-size, sliding-window, recursive and semantic chunking
+- [x] Chunk metadata: IDs, index, page, offsets, strategy, timestamp
+- [x] Validation of chunk size and overlap, including the model's token limit
+- [x] Embedding engine: single, batch, caching, normalisation, dimension check, versioning
 
 ## Phase 3: Vector store
 
-- [ ] Add, get, update, delete
-- [ ] Cosine similarity and top-K search
-- [ ] Filters by knowledge base and document
-- [ ] Atomic persistence and loading
-- [ ] Empty-index and dimension handling
+- [x] Add, get, update, delete
+- [x] Cosine similarity and top-K search
+- [x] Filters by knowledge base and document
+- [x] Atomic persistence and loading
+- [x] Empty-index and dimension handling
 
 ## Phase 4: BM25 and hybrid retrieval
 
-- [ ] Tokenizer, TF, DF, IDF, average length, BM25 with configurable k1 and b
-- [ ] Reciprocal Rank Fusion with configurable k
-- [ ] Vector, BM25 and hybrid modes with filters and ranking explanations
+- [x] Tokenizer, TF, DF, IDF, average length, BM25 with configurable k1 and b
+- [x] Reciprocal Rank Fusion with configurable k
+- [x] Vector, BM25 and hybrid modes with filters and ranking explanations
 
 ## Phase 5: Reranking and context
 
-- [ ] Cross-encoder reranking with before and after positions, and an off switch
-- [ ] Context builder: token budget, duplicate removal, relevance threshold
+- [x] Cross-encoder reranking with before and after positions, and an off switch
+- [x] Context builder: token budget, duplicate removal, relevance threshold
 
 ## Phase 6: Generation
 
-- [ ] Ollama and OpenAI-compatible providers, with streaming
-- [ ] Grounded prompts, citation validation, insufficient-evidence answers
-- [ ] Follow-up questions using conversation history
-- [ ] End-to-end pipeline
+- [x] Ollama and OpenAI-compatible providers, with streaming
+- [x] Grounded prompts, citation validation, insufficient-evidence answers
+- [x] Follow-up questions using conversation history
+- [x] End-to-end pipeline
 
 ## Phase 7: Evaluation
 
-- [ ] Precision@K, Recall@K, MRR, NDCG, latency, indexing time
-- [ ] Dataset format and a real benchmark dataset
-- [ ] Vector, BM25, hybrid and hybrid + rerank experiments; reports
-- [ ] Optional answer-quality metrics
+- [x] Precision@K, Recall@K, MRR, NDCG, latency, indexing time
+- [x] Dataset format and a real benchmark dataset
+- [x] Vector, BM25, hybrid and hybrid + rerank experiments; reports
+- [x] Optional answer-quality metrics
 
 ## Phase 8: Backend
 
-- [ ] Models, constraints and Alembic migrations for all 11 tables
-- [ ] Registration, login, JWT, per-user authorization
-- [ ] All REST endpoints, pagination, structured errors
-- [ ] Safe file storage and background indexing
-- [ ] Structured JSON logs
+- [x] Models, constraints and Alembic migrations for all 11 tables
+- [x] Registration, login, JWT, per-user authorization
+- [x] All REST endpoints, pagination, structured errors
+- [x] Safe file storage and background indexing
+- [x] Structured JSON logs
 
 ## Phase 9: Frontend
 
-- [ ] Dashboard, knowledge bases, chat, retrieval explorer
-- [ ] Chunking lab, evaluation studio, settings
-- [ ] Loading, empty and error states; responsive layout
+- [x] Dashboard, knowledge bases, chat, retrieval explorer
+- [x] Chunking lab, evaluation studio, settings
+- [x] Loading, empty and error states; responsive layout
 
 ## Phase 10: Hardening and deployment
 
-- [ ] Rate limiting and security review
-- [ ] Dockerfiles, Compose, health checks, volumes
-- [ ] GitHub Actions
-- [ ] Complete setup guide
-- [ ] Recorded end-to-end demonstration
+- [x] Rate limiting and security review
+- [x] Dockerfiles, Compose, health checks, volumes
+- [x] GitHub Actions workflow (linted; first run on GitHub is still to come)
+- [x] Complete setup guide
+- [x] End-to-end demonstration with real models (`scripts/demo.py`)
 
 ## Later
 
 - [ ] OCR for scanned documents
 - [ ] FAISS comparison baseline, pgvector
+- [ ] RAGAS as an external evaluation baseline
+- [ ] Time limit for parsing
+- [ ] Revoking sessions, password reset

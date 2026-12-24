@@ -2963,6 +2963,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                    "text/markdown": unknown;
                 };
             };
             /** @description Client Error */

@@ -1,7 +1,6 @@
 # RAGForge architecture
 
-This document describes the target design. Only the parts marked **built** exist today; see
-[PROJECT_STATUS.md](../PROJECT_STATUS.md).
+All parts described here are built. For what is still open, see [PROJECT_STATUS.md](../PROJECT_STATUS.md).
 
 ## 1. System overview
 
@@ -43,21 +42,21 @@ flowchart LR
 
 | Step | Package | Built by us | Library's role | Phase |
 |---|---|---|---|---|
-| Validate, hash, clean, orchestrate | `rag_engine/ingestion` | everything | none | 1, **built** |
-| Parse | `rag_engine/ingestion/parsers` | reading order, tables, limits, error handling | pypdf and python-docx decode the file formats | 1, **built** |
+| Validate, hash, clean, orchestrate | `rag_engine/ingestion` | everything | none | 1 |
+| Parse | `rag_engine/ingestion/parsers` | reading order, tables, limits, error handling | pypdf and python-docx decode the file formats | 1 |
 | Chunk | `rag_engine/chunking` | four algorithms | none (semantic chunking calls our embedder) | 2 |
 | Embed | `rag_engine/embeddings` | batching, normalisation, checks, versioning | **pretrained** model inference | 2 |
 | Vector index | `rag_engine/vector_store` | storage, persistence, cosine search, filters | NumPy arrays | 3 |
 | BM25, RRF, hybrid | `rag_engine/retrieval` | everything | none | 4 |
 | Rerank | `rag_engine/reranking` | candidate selection, ordering, rank tracking | **pretrained** cross-encoder inference | 5 |
 | Context, generation, citations | `rag_engine/generation` | context builder, prompts, citation check | HTTP client for the LLM | 5–6 |
-| Metrics, benchmark | `evaluation` | everything | RAGAS as an optional comparison | 7 |
+| Metrics, benchmark | `evaluation` | everything | none | 7 |
 
 RAGForge trains no models. The embedding model, cross-encoder and LLM are pretrained.
 
 ## 3. Decisions that shape everything else
 
-### 3.1 One document text, addressed by character offset (**built**)
+### 3.1 One document text, addressed by character offset
 
 Ingestion produces a single cleaned string per document plus a list of page spans pointing into
 it. Chunks store `char_start` and `char_end` in that string. The page number, citation highlight
@@ -66,41 +65,43 @@ and evaluation evidence are all derived from offsets instead of being copied fro
 ### 3.2 Chunk size is measured against the embedding model's limit
 
 `all-MiniLM-L6-v2` reads at most 256 word pieces and silently ignores the rest. A 1,000-token chunk
-would be stored in full but be findable only by its first quarter. The chunker will therefore get
-the limit from the embedding model and refuse or warn about larger sizes.
+would be stored in full but be findable only by its first quarter. The number of chunks
+over the limit is therefore counted and shown as a warning on the document.
 
 ### 3.3 Benchmark answers are evidence spans, not chunk IDs alone
 
 The spec's dataset lists relevant *chunk IDs*, but those change with every chunking setting, so
-such a dataset could never compare chunkers. Datasets will store the document and the supporting
-text span, and a retrieved chunk counts as relevant if it covers that span. Chunk IDs stay
+such a dataset could never compare chunkers. Datasets store the document and the supporting
+quote, and a retrieved chunk counts as relevant if it covers that quote. Chunk IDs stay
 supported for datasets fixed to one index.
 
 ### 3.4 PostgreSQL is the source of truth; indexes are derived
 
 Vectors live in NumPy files and chunk text in PostgreSQL, and no transaction spans both. The
-`embeddings` table records model, dimension, index version and vector position. A document becomes
-`indexed` only after its vectors are saved. If the two disagree at startup, the index is rebuilt
-from the `chunks` table. Index files are written to a temporary name and then renamed, so a crash
+`embeddings` table records model, dimension and index version. Vectors are found by chunk ID; their
+position in the file is not stored, because it changes with every deletion. A document becomes
+`indexed` only after its vectors are saved. At startup, vectors that are missing are computed again
+from the `chunks` table, and ones without a chunk are dropped. Index files are written to a temporary name and then renamed, so a crash
 never leaves a half-written index.
 
-### 3.5 One backend process at first
+### 3.5 One backend process
 
 The indexes live in the memory of the API process. Several worker processes would each hold their
-own copy and drift apart. The first version runs one worker with a thread pool for indexing.
+own copy and drift apart. So there is one worker, with a background thread for indexing.
 Scaling out needs a separate index service or pgvector, which the vector store interface allows.
 
 ### 3.6 Retrieved text is data, never instructions
 
 Passages go into the prompt inside marked blocks, separate from the system instructions. The LLM
 has no tools. It cites passages by labels we assign (`[1]`, `[2]`), and each label is checked against
-the passages actually sent, so it cannot make up a document ID or page number. This limits prompt
-injection but cannot rule it out: a passage may still influence the wording of an answer.
+the passages actually sent, so it cannot make up a document ID or page number. Commands planted in
+documents are also filtered, and answers checked against the question. [SECURITY.md](SECURITY.md) has measurements.
+This limits prompt injection but cannot rule it out.
 
 ### 3.7 "Not enough evidence" is decided on absolute scores
 
 RRF scores depend only on rank: the best of ten irrelevant passages scores as high as a perfect
-match. Relevance thresholds will use the cross-encoder score, or cosine similarity when reranking
+match. Relevance thresholds use the cross-encoder score, or cosine similarity when reranking
 is off.
 
 ## 4. Technology choices
@@ -112,10 +113,10 @@ is off.
 | Dataclasses in the engine, Pydantic in the API | Pydantic validates untrusted requests; the engine's values are already checked | Pydantic everywhere couples the engine to the API |
 | Brute-force NumPy search | Exact, simple, and a correct reference for judging any later approximate index | ANN index: faster at millions of vectors, approximate, more complex |
 | FastAPI, SQLAlchemy, Alembic, PostgreSQL | Specified; typed, with generated API docs and real migrations | none considered |
-| Thread pool for indexing | No extra service to run | Celery + Redis: survives restarts, two more services |
+| Background thread for indexing | No extra service to run; the queue is the documents' status in the database, so it survives restarts | Celery + Redis: several workers, two more services |
 | Ollama by default | Free and local, as specified | Hosted APIs stay optional through the OpenAI-compatible interface |
 
-## 5. Data model (Phase 8)
+## 5. Data model
 
 ```mermaid
 erDiagram
@@ -147,17 +148,19 @@ The acceptance criteria need these, but the endpoint list does not contain them:
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
 - `DELETE /api/conversations/{id}/messages`, to clear a history
 - `POST /api/query/stream`, for streamed answers
-- `GET /api/health`
+- `GET /api/health`, `/api/settings` and `/api/settings/models`, and `GET` and `PUT /api/settings/preferences`
+- `PATCH /api/knowledge-bases/{id}` and `POST /api/knowledge-bases/{id}/reindex`
+- `GET /api/documents/{id}/chunks`
+- `GET /api/evaluation/datasets` and `GET /api/evaluation/results/{id}/report`
 
 ## 7. Risks
 
 | Risk | Effect | Response |
 |---|---|---|
-| Model downloads are blocked in the current cloud environment (`huggingface.co`, `ollama.com`, `registry.ollama.ai`) | Phases 2, 5 and 6 cannot be verified there with real models | Allow the hosts, or run those checks on a local machine. Results are never faked |
 | Mixed embedding models in one index | Meaningless similarity scores | Index stores model name and dimension and rejects others |
 | Vector files and database diverge | Missing or ghost results | Section 3.4 |
 | PyTorch adds a very large dependency | Slow image builds | CPU-only wheels; models cached in a volume |
 | Slow parsing of large PDFs | A 1,550-page file took 28 s | Index in the background; report progress |
-| Hostile documents | Resource exhaustion, prompt injection | Size, page, character and unpacked-size limits (**built**); section 3.6 |
-| Small local LLMs ignore citation instructions | Uncited answers | Validate every answer; flag or retry those that fail |
+| Hostile documents | Resource exhaustion, prompt injection | Size, page, character and unpacked-size limits; section 3.6. Parsing still has no time limit |
+| Small local LLMs ignore citation instructions | Uncited answers | Every answer is validated, and those that fail are flagged |
 | Benchmarks on a small dataset | Differences that are only noise | Report dataset size and per-question results next to averages |

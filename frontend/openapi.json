@@ -1823,7 +1823,8 @@
       "content": {
        "application/json": {
         "schema": {}
-       }
+       },
+       "text/markdown": {}
       }
      },
      "4XX": {

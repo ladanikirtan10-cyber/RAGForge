@@ -35,6 +35,12 @@ export function RetrievalResult({ retrieval }: { retrieval: Retrieval }) {
         {retrieval.search_query !== retrieval.question &&
           ` Searched for: “${retrieval.search_query}”`}
       </p>
+      {reranked && (
+        <p className="mb-4 max-w-[75ch] text-sm text-muted">
+          The reranking scores come from a pretrained cross-encoder. RAGForge did not train it. What
+          RAGForge does itself is choose the candidates, order them by score and keep both ranks.
+        </p>
+      )}
       <div className="flex gap-4">
         {showLanes && (
           <div className="hidden md:block">

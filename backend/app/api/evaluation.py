@@ -68,7 +68,10 @@ def get_result(evaluation_id: uuid.UUID, user: UserDep, session: SessionDep) -> 
     return _detail(session, get_evaluation(session, user, evaluation_id))
 
 
-@router.get("/results/{evaluation_id}/report")
+@router.get(
+    "/results/{evaluation_id}/report",
+    responses={200: {"content": {"text/markdown": {}, "application/json": {}}}},
+)
 def download_report(
     evaluation_id: uuid.UUID,
     user: UserDep,

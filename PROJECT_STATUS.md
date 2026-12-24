@@ -1,29 +1,47 @@
 # Project status
 
-**Current phase:** 1 of 10 complete. Phase 2 has not been started.
+**Current phase:** all ten phases are built. Last updated 2026-12-24.
 
 ## Completed
 
-- Project setup: structure, dependencies, linting, strict type checking, tests
-- [Architecture](docs/ARCHITECTURE.md) and [implementation checklist](docs/IMPLEMENTATION_CHECKLIST.md)
-- [Phase 1, ingestion](docs/phases/phase-1.md): PDF, DOCX, TXT and CSV
+| Phase | Result |
+|---|---|
+| 1 | [Ingestion](docs/phases/phase-1.md): PDF, DOCX, TXT, CSV |
+| 2 | [Chunking and embeddings](docs/phases/phase-2.md): four methods |
+| 3 | [Vector store](docs/phases/phase-3.md): exact cosine search on NumPy |
+| 4 | [BM25 and hybrid retrieval](docs/phases/phase-4.md) |
+| 5 | [Reranking and context](docs/phases/phase-5.md) |
+| 6 | [Generation](docs/phases/phase-6.md): checked citations, follow-ups, refusals |
+| 7 | [Evaluation](docs/phases/phase-7.md): four experiments, public benchmark |
+| 8 | [Backend](docs/phases/phase-8.md): API, accounts, PostgreSQL |
+| 9 | [Frontend](docs/phases/phase-9.md): seven pages |
+| 10 | [Deployment](docs/phases/phase-10.md): Docker, CI, [security](docs/SECURITY.md) |
 
 ## Pending
 
-Phases 2 to 10. There is no chunking, search, answer generation, API, database, frontend or Docker
-setup yet. Folders holding only a `.gitkeep` are reserved for them.
+- First run of the CI workflow on GitHub
+- First image build with the default PyTorch index, and first model download inside the containers
+- The items under *Later* in the [checklist](docs/IMPLEMENTATION_CHECKLIST.md#later)
 
 ## Known bugs
 
-None known. See the [Phase 1 limitations](docs/phases/phase-1.md#known-limitations).
+None known. Limitations are listed in each phase document and under
+[known gaps](docs/SECURITY.md#known-gaps).
 
 ## Test status
 
-Last run 2026-12-24: 136 passed, 0 failed, on Python 3.11 and 3.13. Coverage of `rag_engine` is 98%.
-`ruff` and `mypy --strict` report nothing. There is no continuous integration yet (Phase 10).
+Last run 2026-12-24 on Python 3.13:
+
+| Check | Result |
+|---|---|
+| Unit and integration tests | 439 passed |
+| API tests on PostgreSQL 16 | 88 passed |
+| Frontend tests | 30 passed |
+| Ruff, mypy (strict), ESLint, TypeScript | no findings |
+| End-to-end demo with real models, in Docker | completed: 5 questions, 3 answered and 2 rightly refused |
 
 ## Next tasks
 
-1. Allow `huggingface.co` in the cloud environment, or plan to verify embeddings locally.
-2. Chunk model and the fixed-size, sliding-window and recursive chunkers.
-3. Embedding engine, then semantic chunking, which depends on it.
+1. Push to GitHub and check the first CI run.
+2. OCR for scanned PDFs.
+3. A time limit for parsing.
