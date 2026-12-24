@@ -19,8 +19,6 @@
 
 ## Pending
 
-- Written answers on the [live site](https://ragforge-liard.vercel.app): they need
-  [a language model provider](docs/VERCEL.md#setting-it-up)
 - First downloads of the reranking and language models inside the containers
 - The items under *Later* in the [checklist](docs/IMPLEMENTATION_CHECKLIST.md#later)
 
@@ -35,13 +33,13 @@ Last run 2026-12-24 on Python 3.13:
 
 | Check | Result |
 |---|---|
-| Unit and integration tests | 446 passed |
+| Unit and integration tests | 447 passed |
 | API tests on PostgreSQL 16 | 98 passed |
 | Frontend tests | 30 passed |
 | Ruff, mypy (strict), ESLint, TypeScript | no findings |
 | [CI on GitHub](https://github.com/ladanikirtan10-cyber/RAGForge/actions): Python 3.11 and 3.13, frontend, containers | first run passed |
 | End-to-end demo with real models, in Docker | completed: 5 questions, 3 answered and 2 rightly refused |
-| Walk through the live site on Vercel in a browser | every page works except written answers |
+| Walk through the [live site](https://ragforge-liard.vercel.app) on Vercel in a browser | every page works, with cited answers |
 
 ## Next tasks
 

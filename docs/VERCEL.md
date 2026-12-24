@@ -14,7 +14,7 @@ lasts, and several can run at once. `RAGFORGE_STATELESS=true` prepares the API f
 | Uploaded files and vectors | On disk | In PostgreSQL |
 | Search index | Loaded at start | Each knowledge base when it is first searched; after that, only documents that changed |
 | Indexing and benchmarks | In the background | Before the request ends |
-| Language model | Ollama on your machine | Vercel's AI Gateway, so passages leave the server |
+| Language model | Ollama on your machine | A hosted one, so passages leave the server |
 | Largest file | 50 MB | 4 MB and one million characters |
 
 Search itself is the same code: the custom NumPy vector store, BM25, fusion and reranking.
@@ -34,8 +34,15 @@ Search works from here on. Written answers need one more step, either of these:
   Vercel adds to every request, but Vercel gives out its free credit only after a credit card has been added to
   the account. Until then the chat says that the model server refused access. `RAGFORGE_LLM_MODEL` chooses
   another model.
-- **Any other OpenAI-compatible provider.** Set `RAGFORGE_LLM_BASE_URL`, `RAGFORGE_LLM_MODEL` and
-  `RAGFORGE_LLM_API_KEY`, and deploy again. The key then replaces the identity token.
+- **Any other OpenAI-compatible provider.** The live site uses Groq. Add these variables and deploy again:
+
+  | Variable | On the live site |
+  |---|---|
+  | `RAGFORGE_LLM_API_KEY` | the key, marked as sensitive |
+  | `RAGFORGE_LLM_BASE_URL` | `https://api.groq.com/openai/v1` |
+  | `RAGFORGE_LLM_MODEL` | `openai/gpt-oss-120b` |
+  | `RAGFORGE_LLM_REASONING_EFFORT` | `low`; only for models that think before they answer |
+  | `RAGFORGE_LLM_VERCEL_IDENTITY` | `false`, so that the identity token is never sent to another provider |
 
 When a model server refuses a request, its reason is in the log as `model_server_refused`.
 
@@ -48,4 +55,5 @@ When a model server refuses a request, its reason is in the log as `model_server
 - Work that is cut off is marked as failed when the next server starts, ten minutes later at the earliest.
 - Request limits are counted per server, so with several servers the real limit is higher.
 - The [injection measurements](SECURITY.md#measured) were made with the local default model, not with this one.
-- When the AI Gateway credit is used up, searching goes on working but answers fail with a clear message.
+- Everyone who signs up shares the provider's limit. When it is reached, searching goes on working but answers
+  fail with a clear message.

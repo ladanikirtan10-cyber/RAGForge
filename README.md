@@ -11,8 +11,8 @@ or a vector database. With Docker it runs entirely on your own machine.
 **Live site: [ragforge-liard.vercel.app](https://ragforge-liard.vercel.app)**
 
 Create an account with any email address and upload a document. The first visit after a quiet period takes about
-half a minute. Search, the retrieval explorer, the chunking lab and evaluation work there; written answers in the
-chat are not switched on yet. It is a public demo, so do not upload anything confidential.
+half a minute. It is a public demo, so do not upload anything confidential: to write an answer, the live site sends
+your question and the passages it found to Groq, which runs the language model gpt-oss-120b. [How it is set up](docs/VERCEL.md)
 
 ![Retrieval explorer: lines follow each passage from its first rank to its last](docs/images/explorer.png)
 

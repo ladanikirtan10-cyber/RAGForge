@@ -133,7 +133,7 @@ def _benchmark(api: Api, knowledge_base: str) -> None:
     print("\n== Benchmark")
     body = {"knowledge_base_id": knowledge_base, "dataset": "northwind"}
     run = api("POST", "/evaluation/run", json=body)
-    while run["status"] in ("queued", "running"):
+    while run["status"] in ("queued", "running") or "experiments" not in run:
         time.sleep(0.5)
         run = api("GET", f"/evaluation/results/{run['id']}")
     if run["status"] == "failed":
