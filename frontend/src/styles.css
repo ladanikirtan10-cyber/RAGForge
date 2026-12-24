@@ -1,0 +1,88 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/source-serif-4/index.css";
+
+/*
+ * Two rules carry the design.
+ * Color names a retrieval method (vector, bm25, hybrid, rerank) and is used for nothing else.
+ * Serif type is text from the user's documents; everything the system says is sans-serif.
+ */
+@theme {
+  --color-ground: #141d26;
+  --color-panel: #1e2a36;
+  --color-raised: #283746;
+  --color-line: #344658;
+  --color-ink: #e9eef3;
+  --color-muted: #a3b3c2;
+
+  --color-vector: #3f8fde;
+  --color-bm25: #c98f1e;
+  --color-hybrid: #a06fdb;
+  --color-rerank: #1f9e86;
+
+  --color-good: #6cc58b;
+  --color-caution: #f0c25a;
+  --color-bad: #ff8f87;
+
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2 {
+    font-stretch: 112%;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility field {
+  width: 100%;
+  min-height: 2.625rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-line);
+  background: var(--color-ground);
+  padding: 0.5rem 0.7rem;
+  color: var(--color-ink);
+
+  &::placeholder {
+    color: var(--color-muted);
+  }
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+@utility evidence {
+  font-family: var(--font-serif);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
