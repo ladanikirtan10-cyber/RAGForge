@@ -2,7 +2,7 @@
 
 import json
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -53,6 +53,16 @@ class BenchmarkDataset:
 
     name: str
     questions: tuple[BenchmarkQuestion, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return the dataset in the form :func:`parse_dataset` reads."""
+        questions = [asdict(question) for question in self.questions]
+        for question in questions:
+            question["id"] = question.pop("question_id")
+            question["evidence"] = list(question["evidence"])
+            question["relevant_chunk_ids"] = list(question["relevant_chunk_ids"])
+            question["relevant_documents"] = list(question["relevant_documents"])
+        return {"name": self.name, "questions": questions}
 
 
 def bundled_datasets() -> list[str]:

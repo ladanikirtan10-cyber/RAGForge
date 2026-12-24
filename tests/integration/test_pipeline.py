@@ -87,7 +87,7 @@ def test_irrelevant_questions_are_refused_without_calling_the_model(build):
     assert result.status is AnswerStatus.INSUFFICIENT_EVIDENCE
     assert result.citations == []
     assert llm.prompts == []
-    assert result.ranked != []
+    assert result.trace.ranked != []
 
 
 def test_a_model_that_declines_is_reported_as_insufficient_evidence(build):
@@ -112,6 +112,13 @@ def test_follow_ups_are_rewritten_for_search_but_answered_as_asked(build):
     assert result.citations[0].page_start == 2
     assert "How often?" in llm.prompts[1][-1].content
     assert llm.prompts[1][1:3] == history
+
+
+def test_labels_in_earlier_answers_are_not_shown_again(build):
+    history = [ChatMessage("user", "Paint?"), ChatMessage("assistant", "Blue [2]. Done [1].")]
+    pipeline, llm = build("arm oil", "Oil it [1].")
+    pipeline.answer("arm oil?", "kb", NO_RERANK, source_names=NAMES, history=history)
+    assert llm.prompts[1][2].content == "Blue. Done."
 
 
 def test_an_unusable_rewrite_falls_back_to_the_question(build):

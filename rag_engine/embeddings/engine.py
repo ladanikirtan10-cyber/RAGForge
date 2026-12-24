@@ -86,6 +86,8 @@ class EmbeddingEngine:
         self._batch_size = batch_size
         self._loader = loader or _load_sentence_transformer
         self._lock = threading.Lock()
+        # Hugging Face tokenizers fail when two threads use one at the same time.
+        self._inference = threading.Lock()
         self._loaded: tuple[Any, str] | None = None
         is_english_bge = "bge-" in model_name.lower() and "-en" in model_name.lower()
         self._query_prefix = _BGE_ENGLISH_QUERY if is_english_bge else ""
@@ -122,9 +124,10 @@ class EmbeddingEngine:
         result = np.empty((len(texts), dimension), dtype=np.float32)
         for start in range(0, len(texts), self._batch_size):
             batch = list(texts[start : start + self._batch_size])
-            vectors = np.asarray(
-                model.encode(batch, batch_size=self._batch_size, show_progress_bar=False)
-            )
+            with self._inference:  # per batch, so a search can slip in while a file is indexed
+                vectors = np.asarray(
+                    model.encode(batch, batch_size=self._batch_size, show_progress_bar=False)
+                )
             if vectors.shape != (len(batch), dimension):
                 raise EmbeddingError(
                     f"Expected vectors of dimension {dimension}, got shape {vectors.shape}."
@@ -144,7 +147,8 @@ class EmbeddingEngine:
         if not texts:
             return []
         tokenizer = self._load()[0].tokenizer
-        encoded = tokenizer(list(texts), truncation=False, verbose=False)
+        with self._inference:
+            encoded = tokenizer(list(texts), truncation=False, verbose=False)
         return [len(ids) for ids in encoded["input_ids"]]
 
     def _load(self) -> tuple[Any, str]:

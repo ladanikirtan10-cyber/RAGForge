@@ -1,5 +1,6 @@
 """The complete RAG pipeline: index files, search them, and answer questions."""
 
+import re
 import time
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -25,10 +26,11 @@ from rag_engine.generation.prompts import (
 )
 from rag_engine.ingestion import DocumentIngestor, IngestedDocument
 from rag_engine.reranking import PassageScorer, RankedPassage, rerank, without_reranking
-from rag_engine.retrieval import RetrievalConfig, RetrievedChunk, Retriever
+from rag_engine.retrieval import RetrievalConfig, Retriever
 
 _HISTORY_MESSAGES = 6
 _LONGEST_REWRITE = 500
+_LABEL = re.compile(r"\s*\[\d+\]")
 
 
 class AnswerStatus(StrEnum):
@@ -76,9 +78,15 @@ class IndexedDocument:
 
 @dataclass(frozen=True, slots=True)
 class SearchTrace:
-    """What retrieval found, before and after reranking."""
+    """What retrieval found.
 
-    candidates: list[RetrievedChunk]
+    Attributes:
+        candidates: Every passage retrieved, in final order, with its original rank.
+        ranked: The first ``top_k`` of them.
+        timings_ms: Time per stage.
+    """
+
+    candidates: list[RankedPassage]
     ranked: list[RankedPassage]
     timings_ms: dict[str, float]
 
@@ -95,8 +103,7 @@ class RAGAnswer:
     citations: list[Citation]
     invalid_labels: list[int]
     search_query: str
-    candidates: list[RetrievedChunk]
-    ranked: list[RankedPassage]
+    trace: SearchTrace
     context: BuiltContext
     timings_ms: dict[str, float]
 
@@ -180,15 +187,15 @@ class RAGPipeline:
                 rrf_k=wanted.rrf_k,
             )
         with _timed(timings, "retrieval"):
-            candidates = self.retriever.retrieve(
+            found = self.retriever.retrieve(
                 query, knowledge_base_id, wanted, document_ids=document_ids
             )
-        top_n = config.retrieval.top_k
-        if not config.rerank:
-            return SearchTrace(candidates, without_reranking(candidates, top_n=top_n), timings)
-        with _timed(timings, "reranking"):
-            ranked = rerank(query, candidates, self._scorer, top_n=top_n)
-        return SearchTrace(candidates, ranked, timings)
+        if config.rerank:
+            with _timed(timings, "reranking"):
+                candidates = rerank(query, found, self._scorer, top_n=len(found))
+        else:
+            candidates = without_reranking(found, top_n=len(found))
+        return SearchTrace(candidates, candidates[: config.retrieval.top_k], timings)
 
     def answer(
         self,
@@ -243,14 +250,18 @@ class RAGPipeline:
         Citations can only be checked once the answer is complete, so the final text replaces the
         streamed pieces. Takes the same arguments as :meth:`answer`.
         """
-        recent = list(history)[-_HISTORY_MESSAGES:]
+        # Labels in earlier answers belong to earlier passages. A model would repeat them.
+        recent = [
+            ChatMessage(message.role, _LABEL.sub("", message.content))
+            for message in history[-_HISTORY_MESSAGES:]
+        ]
         timings: dict[str, float] = {}
         search_query = question
         if recent:
             with _timed(timings, "rewriting"):
                 search_query = self._rewrite(question, recent, config.generation)
         trace = self.search(search_query, knowledge_base_id, config, document_ids=document_ids)
-        timings |= trace.timings_ms
+        timings.update(trace.timings_ms)
         with _timed(timings, "context"):
             context = build_context(
                 trace.ranked, config.context, self._embedder.count_tokens, source_names
@@ -268,8 +279,7 @@ class RAGPipeline:
                 citations=list(citations),
                 invalid_labels=list(invalid),
                 search_query=search_query,
-                candidates=trace.candidates,
-                ranked=trace.ranked,
+                trace=trace,
                 context=context,
                 timings_ms=timings,
             )

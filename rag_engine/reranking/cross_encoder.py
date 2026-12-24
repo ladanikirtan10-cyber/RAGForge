@@ -39,6 +39,7 @@ class CrossEncoderScorer:
         self._batch_size = batch_size
         self._loader = loader or _load_cross_encoder
         self._lock = threading.Lock()
+        self._inference = threading.Lock()  # tokenizers cannot be shared between threads
         self._model: Any = None
 
     @property
@@ -50,7 +51,8 @@ class CrossEncoderScorer:
         """Return one logit per passage."""
         model = self._load()
         pairs = [(query, passage) for passage in passages]
-        scores = model.predict(pairs, batch_size=self._batch_size, show_progress_bar=False)
+        with self._inference:
+            scores = model.predict(pairs, batch_size=self._batch_size, show_progress_bar=False)
         return [float(score) for score in scores]
 
     def _load(self) -> Any:  # noqa: ANN401 - the library is untyped

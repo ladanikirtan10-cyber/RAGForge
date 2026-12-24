@@ -163,6 +163,11 @@ def test_bundled_dataset_loads_and_files_that_are_not_json_do_not(tmp_path):
         load_dataset(tmp_path / "bad.json")
 
 
+def test_datasets_survive_a_round_trip():
+    dataset = load_dataset("northwind")
+    assert parse_dataset(json.loads(json.dumps(dataset.to_dict()))) == dataset
+
+
 def test_reports_carry_the_measured_values(pipeline):
     report = run_benchmark(pipeline, "kb", parse_dataset(DATA), [BM25], NAMES, k_values=[1])
     data = json.loads(json.dumps(to_dict(report)))

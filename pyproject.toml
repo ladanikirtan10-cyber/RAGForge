@@ -14,6 +14,7 @@ include = ["rag_engine*", "evaluation*", "backend*"]
 
 [tool.setuptools.package-data]
 "evaluation.datasets" = ["*.json"]
+"backend.migrations" = ["*.mako", "versions/*.py"]
 
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt"] }
@@ -39,9 +40,10 @@ ignore = ["D105", "D107"]
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S603", "D", "ANN"]
+"tests/**" = ["S101", "S105", "S603", "S608", "D", "ANN"]
+"backend/migrations/**" = ["D", "E501"]
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["rag_engine", "evaluation", "scripts"]
+files = ["rag_engine", "evaluation", "backend", "scripts"]
