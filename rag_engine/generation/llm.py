@@ -10,6 +10,7 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
+_REASONING_TOKENS = 512  # on top of the answer, which would otherwise be cut short
 _TIMEOUT = httpx.Timeout(10, read=300)  # a local model may take minutes to load
 
 
@@ -193,9 +194,15 @@ class OpenAICompatibleModel(_HTTPModel):
         base_url: str,
         *,
         api_key: str | Callable[[], str | None] | None = None,
+        reasoning_effort: str | None = None,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        """Create a client. ``api_key`` may be a function, for keys that change over time."""
+        """Create a client.
+
+        ``api_key`` may be a function, for keys that change over time. ``reasoning_effort`` is for
+        models that think before they answer; other models may refuse it.
+        """
+        self._reasoning_effort = reasoning_effort
 
         def authorize(request: httpx.Request) -> httpx.Request:
             if key := api_key() if callable(api_key) else api_key:
@@ -213,6 +220,9 @@ class OpenAICompatibleModel(_HTTPModel):
             "temperature": config.temperature,
             "max_tokens": config.max_tokens,
         }
+        if self._reasoning_effort:
+            body["reasoning_effort"] = self._reasoning_effort
+            body["max_tokens"] = config.max_tokens + _REASONING_TOKENS
         for item in self._stream_json("chat/completions", body, _event_data):
             for choice in item.get("choices", []):
                 if piece := (choice.get("delta") or {}).get("content"):

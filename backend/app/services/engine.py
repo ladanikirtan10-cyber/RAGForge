@@ -64,7 +64,12 @@ def load_models(settings: Settings) -> EngineModels:
             key = settings.llm_api_key.get_secret_value()
         elif settings.llm_vercel_identity:
             key = vercel_identity.get
-        return OpenAICompatibleModel(settings.llm_model, settings.llm_base_url, api_key=key)
+        return OpenAICompatibleModel(
+            settings.llm_model,
+            settings.llm_base_url,
+            api_key=key,
+            reasoning_effort=settings.llm_reasoning_effort,
+        )
 
     return EngineModels(
         EmbeddingEngine(settings.embedding_model),

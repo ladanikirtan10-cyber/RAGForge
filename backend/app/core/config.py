@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     llm_vercel_identity: bool = False
     """Use the short-lived token that Vercel adds to each request instead of a key. Vercel's AI
     Gateway accepts it. On other servers a client could send any token it likes."""
+    llm_reasoning_effort: Literal["low", "medium", "high"] | None = None
+    """For models that think before they answer, such as gpt-oss."""
     llm_context_window: int = Field(default=8192, ge=1024)
 
     max_file_mb: int = Field(default=50, ge=1)

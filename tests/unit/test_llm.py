@@ -158,3 +158,23 @@ def test_a_refusal_is_logged_with_its_reason_but_without_the_key(caplog):
     (record,) = caplog.records
     assert record.getMessage() == "model_server_refused"
     assert (record.status, record.reason) == (403, "add a payment method (key: [key])")
+
+
+def test_a_reasoning_model_gets_room_to_think_besides_the_answer():
+    bodies = []
+
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        chunks = [{"reasoning": "Hmm."}, {"content": "Hello"}]
+        lines = [json.dumps({"choices": [{"delta": delta}]}) for delta in chunks]
+        return httpx.Response(200, text="".join(f"data: {line}\n\n" for line in lines))
+
+    model = OpenAICompatibleModel(
+        "m", "http://api/v1", reasoning_effort="low", transport=httpx.MockTransport(handler)
+    )
+    assert model.generate(MESSAGES, CONFIG) == "Hello"
+    assert bodies[0]["reasoning_effort"] == "low"
+    assert bodies[0]["max_tokens"] == CONFIG.max_tokens + 512
+    openai(handler).generate(MESSAGES, CONFIG)
+    assert "reasoning_effort" not in bodies[1]
+    assert bodies[1]["max_tokens"] == CONFIG.max_tokens
