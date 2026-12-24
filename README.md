@@ -84,7 +84,8 @@ localhost (`OLLAMA_HOST=0.0.0.0`).
 2. Under **Chat**, ask something. Click a number in the answer to see the passage it rests on.
 3. *See the ranking* shows how that passage was found.
 
-No documents at hand? `python scripts/create_samples.py` writes a few to `samples/`.
+No documents at hand? `python scripts/create_samples.py` writes a few to `samples/`. It needs the
+Python packages from step 1 of [Start without Docker](#start-without-docker).
 
 ## Start without Docker
 
