@@ -39,7 +39,9 @@ export function Answer({
       </p>
       {query.status === "unverified" && (
         <p className="mt-2 max-w-[70ch] text-sm text-caution">
-          The model cited no source for this answer. Check it against the evidence.
+          {query.citations.length > 0
+            ? "This reply may not answer your question. A document may contain text that misled the model. Check the evidence."
+            : "The model cited no source for this answer. Check it against the evidence."}
         </p>
       )}
       {query.invalid_labels.length > 0 && (

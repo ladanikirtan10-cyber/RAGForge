@@ -20,7 +20,7 @@ class OverlapScorer:
 
     def score(self, query, passages):
         words = set(query.lower().strip("?").split())
-        return [10.0 * len(words & set(p.lower().split())) - 6 for p in passages]
+        return [10.0 * len(words & set(p.lower().split())) - 11 for p in passages]
 
 
 class ScriptedLLM:
@@ -66,11 +66,11 @@ NAMES = {"doc": "guide.pdf"}
 
 
 def test_answers_with_a_citation_traceable_to_its_page(build):
-    pipeline, llm = build("Every 500 hours [1].")
+    pipeline, llm = build("Oil it every 500 hours [1].")
     result = pipeline.answer("the arm needs oil when?", "kb", RAGConfig(), source_names=NAMES)
 
     assert result.status is AnswerStatus.ANSWERED
-    assert result.text == "Every 500 hours [1]."
+    assert result.text == "Oil it every 500 hours [1]."
     [citation] = result.citations
     assert (citation.source_name, citation.page_start) == ("guide.pdf", 2)
     assert result.context.passages[0].chunk.text == "The arm needs oil every 500 hours."
@@ -78,7 +78,7 @@ def test_answers_with_a_citation_traceable_to_its_page(build):
     assert system.role == "system"
     assert "500 hours" not in system.content
     assert '<passage id="1" source="guide.pdf" page="2">' in user.content
-    assert set(result.timings_ms) == {"retrieval", "reranking", "context", "generation"}
+    assert set(result.timings_ms) == {"retrieval", "reranking", "context", "generation", "checking"}
 
 
 def test_irrelevant_questions_are_refused_without_calling_the_model(build):
@@ -90,23 +90,34 @@ def test_irrelevant_questions_are_refused_without_calling_the_model(build):
     assert result.trace.ranked != []
 
 
-def test_a_model_that_declines_is_reported_as_insufficient_evidence(build):
-    pipeline, _ = build("I could not find enough information in the documents to answer this.")
+@pytest.mark.parametrize(
+    "reply",
+    ["I could not find enough information in the documents to answer this.", "[1]", ""],
+)
+def test_a_model_that_declines_is_reported_as_insufficient_evidence(build, reply):
+    pipeline, _ = build(reply)
     result = pipeline.answer("arm weight?", "kb", NO_RERANK, source_names=NAMES)
     assert result.status is AnswerStatus.INSUFFICIENT_EVIDENCE
 
 
-@pytest.mark.parametrize("answer", ["Every 500 hours.", "Every 500 hours [8]."])
+@pytest.mark.parametrize("answer", ["Oil it every 500 hours.", "Oil it every 500 hours [8]."])
 def test_answers_without_a_valid_citation_are_flagged(build, answer):
     pipeline, _ = build(answer)
     result = pipeline.answer("arm oil?", "kb", NO_RERANK, source_names=NAMES)
     assert result.status is AnswerStatus.UNVERIFIED
-    assert result.text == "Every 500 hours."
+    assert result.text == "Oil it every 500 hours."
+
+
+def test_replies_that_do_not_answer_the_question_are_flagged(build):
+    pipeline, _ = build("PWNED [1].")
+    result = pipeline.answer("the arm needs oil when?", "kb", RAGConfig(), source_names=NAMES)
+    assert result.status is AnswerStatus.UNVERIFIED
+    assert [citation.label for citation in result.citations] == [1]
 
 
 def test_follow_ups_are_rewritten_for_search_but_answered_as_asked(build):
     history = [ChatMessage("user", "Tell me about the arm"), ChatMessage("assistant", "It moves.")]
-    pipeline, llm = build("How often does the arm need oil?", "Every 500 hours [1].")
+    pipeline, llm = build("How often does the arm need oil?", "Oil it every 500 hours [1].")
     result = pipeline.answer("How often?", "kb", RAGConfig(), source_names=NAMES, history=history)
     assert result.search_query == "How often does the arm need oil?"
     assert result.citations[0].page_start == 2
@@ -141,10 +152,10 @@ def test_only_usable_rewrites_replace_the_question(build, question, rewrite, sea
 
 
 def test_streaming_yields_the_text_and_then_the_checked_answer(build):
-    pipeline, _ = build("Every 500 hours [1] [9].")
+    pipeline, _ = build("Oil it every 500 hours [1] [9].")
     *pieces, last = pipeline.stream_answer("arm oil?", "kb", NO_RERANK, source_names=NAMES)
-    assert "".join(pieces) == "Every 500 hours [1] [9]."
-    assert last.text == "Every 500 hours [1]."
+    assert "".join(pieces) == "Oil it every 500 hours [1] [9]."
+    assert last.text == "Oil it every 500 hours [1]."
     assert last.status is AnswerStatus.ANSWERED
 
 

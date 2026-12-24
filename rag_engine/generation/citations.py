@@ -17,6 +17,10 @@ _CITATION = re.compile(
 )
 
 
+# "[The arm needs oil.] [1]": the model put its answer in brackets too.
+_WRAPPED = re.compile(r"^\[(?!\d+\])([^\[\]]+)\](?=\s*(?:\[|$))")
+
+
 @dataclass(frozen=True, slots=True)
 class Citation:
     """A citation, resolved to the passage it stands for."""
@@ -71,4 +75,5 @@ def check_citations(answer: str, context: BuiltContext) -> CitationCheck:
         return match["space"] + kept if kept else ""
 
     text = _CITATION.sub(resolve, answer).strip()
+    text = _WRAPPED.sub(r"\1", text)
     return CitationCheck(text, list(cited.values()), invalid)

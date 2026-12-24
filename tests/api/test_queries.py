@@ -22,7 +22,7 @@ def test_answers_with_citations_and_keeps_the_whole_trace(client, auth, kb):
     response = ask(client, auth, kb)
     assert response.status_code == 200, response.text
     query = response.json()
-    assert (query["status"], query["answer"]) == ("answered", "Every 500 hours [1].")
+    assert (query["status"], query["answer"]) == ("answered", "Oil it every 500 hours [1].")
     [citation] = query["citations"]
     assert (citation["label"], citation["source_name"]) == (1, "guide.txt")
     assert citation["text"] == "The arm needs oil every 500 hours."
@@ -111,7 +111,7 @@ def test_streams_tokens_and_then_the_checked_answer(client, auth, kb):
     )
     assert response.headers["content-type"].startswith("text/event-stream")
     *tokens, (last, query) = events(response)
-    assert tokens == [("token", {"text": "Every 500 "}), ("token", {"text": "hours [1]."})]
+    assert tokens == [("token", {"text": "Oil it every 500 "}), ("token", {"text": "hours [1]."})]
     assert last == "result"
     assert client.get(f"/api/query/{query['id']}", headers=auth).json() == query
 

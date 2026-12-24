@@ -40,6 +40,8 @@ def test_removes_invented_citations(context):
     ("answer", "text"),
     [
         ("x [1][2]", "x [1][2]"),
+        ("[Oil it.] [1]", "Oil it. [1]"),
+        ("[Oil it][1]", "Oil it[1]"),
         ("x [1,2]", "x [1][2]"),
         ("x [1; 2]", "x [1][2]"),
         ("x [1] and [2]", "x [1] and [2]"),

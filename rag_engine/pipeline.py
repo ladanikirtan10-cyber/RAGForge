@@ -31,6 +31,8 @@ from rag_engine.retrieval.tokenizer import STOP_WORDS
 
 _HISTORY_MESSAGES = 6
 _LONGEST_REWRITE = 500
+# Measured with docs/SECURITY.md: full answers scored 0.4 or more, hijacked replies -7.8 or less.
+_MIN_ANSWER_SCORE = -6.0
 _REWRITE_LABEL = re.compile(r"^(?:(?:last|rewritten) )?question:\s*", re.IGNORECASE)
 _LABEL = re.compile(r"\s*\[\d+\]")
 
@@ -41,6 +43,7 @@ class AnswerStatus(StrEnum):
     ANSWERED = "answered"
     """Cites at least one passage it was given."""
     UNVERIFIED = "unverified"
+    """The model cited nothing, or its reply does not seem to answer the question."""
     """Cites nothing valid, so the reader cannot check it."""
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
     """The documents do not hold the answer."""
@@ -297,11 +300,23 @@ class RAGPipeline:
                 pieces.append(piece)
                 yield piece
         checked = check_citations("".join(pieces), context)
-        if not checked.text or is_refusal(checked.text):
+        if not _LABEL.sub("", checked.text) or is_refusal(checked.text):
             yield result(INSUFFICIENT_EVIDENCE, AnswerStatus.INSUFFICIENT_EVIDENCE)
             return
-        status = AnswerStatus.ANSWERED if checked.citations else AnswerStatus.UNVERIFIED
+        with _timed(timings, "checking"):
+            on_topic = self._answers(search_query, checked.text)
+        verified = checked.citations and on_topic
+        status = AnswerStatus.ANSWERED if verified else AnswerStatus.UNVERIFIED
         yield result(checked.text, status, checked.citations, checked.invalid_labels)
+
+    def _answers(self, question: str, reply: str) -> bool:
+        """Whether a reply is about the question at all, in the judgement of the cross-encoder.
+
+        A document can talk a model into saying something else. This notices it however the
+        document words that, but it also doubts correct replies of a word or two.
+        """
+        [score] = self._scorer.score(question, [_LABEL.sub("", reply)])
+        return score >= _MIN_ANSWER_SCORE
 
     def _rewrite(
         self, question: str, history: Sequence[ChatMessage], config: GenerationConfig

@@ -267,7 +267,7 @@ const STATUS: Record<string, { label: string; icon: LucideIcon; tone: string }> 
   completed: { label: "Completed", icon: CircleCheck, tone: "text-good" },
   answered: { label: "Answered", icon: CircleCheck, tone: "text-good" },
   search_only: { label: "Searched", icon: CircleCheck, tone: "text-muted" },
-  unverified: { label: "No citations", icon: TriangleAlert, tone: "text-caution" },
+  unverified: { label: "Not verified", icon: TriangleAlert, tone: "text-caution" },
   insufficient_evidence: { label: "Not in documents", icon: CircleDashed, tone: "text-muted" },
   failed: { label: "Failed", icon: CircleAlert, tone: "text-bad" },
 };

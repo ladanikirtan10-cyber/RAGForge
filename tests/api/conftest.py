@@ -42,7 +42,7 @@ class ApiLLM:
         if messages[0].content.startswith("Rewrite"):
             yield "How often does the arm need oil?"
             return
-        yield "Every 500 "
+        yield "Oil it every 500 "
         yield "hours [1]."
 
     def list_models(self):

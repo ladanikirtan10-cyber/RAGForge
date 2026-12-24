@@ -21,6 +21,7 @@ const STAGES: Record<string, string> = {
   reranking: "Rerank",
   context: "Build context",
   generation: "Write answer",
+  checking: "Check answer",
 };
 
 export default function DashboardPage() {

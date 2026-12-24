@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from rag_engine.chunking.models import Chunk
+from rag_engine.generation.injection import withhold_commands
 from rag_engine.reranking.service import RankedPassage
 from rag_engine.retrieval.tokenizer import tokenize
 
@@ -148,7 +149,7 @@ def _repeats(chunk: Chunk, other: Chunk) -> bool:
 
 
 def _render(label: int, chunk: Chunk, source_name: str) -> str:
-    """Wrap a passage in tags that its own text cannot open or close."""
+    """Wrap a passage in tags that its own text cannot open or close, without planted commands."""
     page = f' page="{chunk.page_start}"' if chunk.page_start is not None else ""
-    text = _PASSAGE_TAG.sub("&lt;", chunk.text)
+    text = _PASSAGE_TAG.sub("&lt;", withhold_commands(chunk.text))
     return f'<passage id="{label}" source="{html.escape(source_name)}"{page}>\n{text}\n</passage>'

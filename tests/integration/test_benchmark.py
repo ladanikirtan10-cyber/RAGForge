@@ -20,7 +20,7 @@ DATA = {
         {
             "id": "oil",
             "question": "arm oil",
-            "expected_answer": "Every 500 hours",
+            "expected_answer": "Oil it every 500 hours",
             "evidence": [{"document": "guide.txt", "text": "arm needs  oil every\n500 hours"}],
         },
         {
@@ -44,7 +44,7 @@ def pipeline(tmp_path):
         Retriever(embedder, NumpyVectorStore(embedder.dimension, embedder.model_id)),
         embedder,
         OverlapScorer(),
-        ScriptedLLM("Every 500 hours [1].", "Blue [1]. A day [2].", "It is Paris."),
+        ScriptedLLM("Oil it every 500 hours [1].", "Blue [1]. A day [2].", "It is Paris."),
     )
     texts = {
         "guide.txt": "Paint the arm blue.\n\nThe arm needs oil every 500 hours.",
@@ -124,7 +124,7 @@ def test_answer_quality_is_measured_only_on_request(pipeline):
     assert 0 <= result.metrics["citation_correctness"] <= 1
     assert result.metrics["refusal_accuracy"] == 1  # refused by the relevance threshold
     assert result.metrics["false_refusal_rate"] == 0
-    assert result.questions[0].answer == "Every 500 hours [1]."
+    assert result.questions[0].answer == "Oil it every 500 hours [1]."
 
 
 def test_evidence_that_is_not_in_the_documents_is_an_error(pipeline):
