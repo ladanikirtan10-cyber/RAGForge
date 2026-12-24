@@ -1,0 +1,94 @@
+# Everything on one machine. Copy .env.example to .env and fill in the two secrets, then:
+#   docker compose up --build
+name: ragforge
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ragforge
+      POSTGRES_DB: ragforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    ports:
+      # For running the backend without Docker. Reachable from this machine only.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ragforge", "-d", "ragforge"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # These replace the values in .env, which are meant for running without Docker.
+      RAGFORGE_DATABASE_URL: postgresql+psycopg://ragforge:${POSTGRES_PASSWORD}@db:5432/ragforge
+      RAGFORGE_JWT_SECRET: ${RAGFORGE_JWT_SECRET:?Set RAGFORGE_JWT_SECRET in .env}
+      RAGFORGE_LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://ollama:11434}
+      RAGFORGE_STORAGE_DIR: /data/storage
+    volumes:
+      - documents:/data/storage
+      - models:/data/models
+    extra_hosts:
+      # Lets DOCKER_LLM_BASE_URL point to a model server on this machine.
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Time to finish the document that is being indexed.
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "${RAGFORGE_BIND:-127.0.0.1}:${RAGFORGE_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # Started when COMPOSE_PROFILES contains "ollama", as in .env.example.
+  ollama:
+    image: ollama/ollama:0.40.25
+    profiles: [ollama]
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Downloads the language model once, then exits.
+  ollama-model:
+    image: ollama/ollama:0.40.25
+    profiles: [ollama]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${RAGFORGE_LLM_MODEL:-qwen2.5:3b}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: on-failure
+
+volumes:
+  database:
+  documents:
+  models:
+  ollama:

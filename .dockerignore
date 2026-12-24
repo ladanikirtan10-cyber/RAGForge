@@ -1,0 +1,15 @@
+# Only what the images are built from. In particular: never .env, storage or .git.
+*
+!requirements.txt
+!constraints.txt
+!rag_engine
+!evaluation
+!backend
+!frontend
+!docker/nginx.conf
+**/__pycache__
+**/node_modules
+**/dist
+**/.env*
+evaluation/reports/*.md
+evaluation/reports/*.json
