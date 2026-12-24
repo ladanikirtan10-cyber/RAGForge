@@ -1,0 +1,259 @@
+{
+  "name": "northwind",
+  "description": "Questions about the sample documents written by scripts/create_samples.py. Too few to rank methods by; they check that everything works.",
+  "questions": [
+    {
+      "id": "remote-days",
+      "question": "How many days per week can employees work from home?",
+      "expected_answer": "Up to three days per week.",
+      "evidence": [
+        {
+          "document": "employee_handbook.pdf",
+          "text": "may work remotely up to three days per week"
+        }
+      ]
+    },
+    {
+      "id": "remote-record",
+      "question": "Where are remote days recorded?",
+      "expected_answer": "In the staff calendar.",
+      "evidence": [
+        {
+          "document": "employee_handbook.pdf",
+          "text": "recorded in the staff calendar before the week starts"
+        }
+      ]
+    },
+    {
+      "id": "home-office",
+      "question": "How much money do I get for a home desk?",
+      "expected_answer": "Up to 600 euros every three years.",
+      "evidence": [
+        {
+          "document": "employee_handbook.pdf",
+          "text": "Equipment for a home office is reimbursed up to 600 euros every three years"
+        }
+      ]
+    },
+    {
+      "id": "receipts",
+      "question": "What is the deadline for handing in receipts?",
+      "expected_answer": "Within 60 days of purchase.",
+      "evidence": [
+        {
+          "document": "employee_handbook.pdf",
+          "text": "Receipts must be submitted within 60 days of purchase"
+        }
+      ]
+    },
+    {
+      "id": "flights",
+      "question": "How early must a flight be approved, and by whom?",
+      "expected_answer": "By the department head, at least 14 days before departure.",
+      "evidence": [
+        {
+          "document": "employee_handbook.pdf",
+          "text": "Flights need approval from the department head at least 14 days before departure"
+        }
+      ]
+    },
+    {
+      "id": "meals",
+      "question": "What is the daily meal allowance abroad?",
+      "expected_answer": "60 euros.",
+      "evidence": [
+        {
+          "document": "employee_handbook.pdf",
+          "text": "60 euros abroad"
+        }
+      ]
+    },
+    {
+      "id": "incident",
+      "question": "How quickly do I have to report a security incident?",
+      "expected_answer": "Within one hour of discovery, to the on-call engineer.",
+      "evidence": [
+        {
+          "document": "employee_handbook.pdf",
+          "text": "reported to the on-call engineer within one hour of discovery"
+        }
+      ]
+    },
+    {
+      "id": "incident-code",
+      "question": "What does the code SEC-2024-017 stand for?",
+      "expected_answer": "A security incident: SEC, the year and a sequence number.",
+      "evidence": [
+        {
+          "document": "employee_handbook.pdf",
+          "text": "The incident code format is SEC followed by the year and a sequence number, such as SEC-2024-017"
+        }
+      ]
+    },
+    {
+      "id": "laptops",
+      "question": "What should I do with my laptop when I walk away from it?",
+      "expected_answer": "Lock it.",
+      "evidence": [
+        {
+          "document": "employee_handbook.pdf",
+          "text": "locked whenever they are left unattended"
+        }
+      ]
+    },
+    {
+      "id": "lubrication",
+      "question": "How often does the NR-7 arm need lubrication?",
+      "expected_answer": "Every 500 operating hours.",
+      "evidence": [
+        {
+          "document": "nr7_maintenance.docx",
+          "text": "needs lubrication every 500 operating hours"
+        }
+      ]
+    },
+    {
+      "id": "e104",
+      "question": "What should I do when E-104 appears?",
+      "expected_answer": "Stop the arm and let it cool for 20 minutes.",
+      "evidence": [
+        {
+          "document": "nr7_maintenance.docx",
+          "text": "Stop the arm and let it cool for 20 minutes"
+        }
+      ]
+    },
+    {
+      "id": "e221",
+      "question": "What does error E-221 mean?",
+      "expected_answer": "Encoder mismatch.",
+      "evidence": [
+        {
+          "document": "nr7_maintenance.docx",
+          "text": "Encoder mismatch"
+        }
+      ]
+    },
+    {
+      "id": "returning-error",
+      "question": "An error keeps coming back after restarting. Who can help?",
+      "expected_answer": "The service team.",
+      "evidence": [
+        {
+          "document": "nr7_maintenance.docx",
+          "text": "Contact the service team if an error returns after a restart"
+        }
+      ]
+    },
+    {
+      "id": "encoder-supplier",
+      "question": "Who supplies the rotary encoder?",
+      "expected_answer": "Meridian Sensors.",
+      "evidence": [
+        {
+          "document": "parts.csv",
+          "text": "Rotary encoder | stock: 3 | supplier: Meridian Sensors"
+        }
+      ]
+    },
+    {
+      "id": "part-number",
+      "question": "What is NR7-LUB-05?",
+      "expected_answer": "Joint lubricant, 250 ml.",
+      "evidence": [
+        {
+          "document": "parts.csv",
+          "text": "NR7-LUB-05 | name: Joint lubricant 250 ml"
+        }
+      ]
+    },
+    {
+      "id": "grippers",
+      "question": "How many soft grippers are in stock?",
+      "expected_answer": "14.",
+      "evidence": [
+        {
+          "document": "parts.csv",
+          "text": "Gripper, soft | stock: 14"
+        }
+      ]
+    },
+    {
+      "id": "firmware",
+      "question": "Which firmware has to be updated before installing release 4.2?",
+      "expected_answer": "Firmware older than 3.8.",
+      "evidence": [
+        {
+          "document": "release_notes.txt",
+          "text": "Firmware older than 3.8 must be updated first"
+        }
+      ]
+    },
+    {
+      "id": "singularities",
+      "question": "What changed in the path planner?",
+      "expected_answer": "It avoids singularities near joint five.",
+      "evidence": [
+        {
+          "document": "release_notes.txt",
+          "text": "The path planner now avoids singularities near joint five"
+        }
+      ]
+    },
+    {
+      "id": "lubricant-and-interval",
+      "question": "Which lubricant is in stock and how often is it needed?",
+      "expected_answer": "Joint lubricant 250 ml, needed every 500 operating hours.",
+      "evidence": [
+        {
+          "document": "parts.csv",
+          "text": "Joint lubricant 250 ml | stock: 52"
+        },
+        {
+          "document": "nr7_maintenance.docx",
+          "text": "needs lubrication every 500 operating hours"
+        }
+      ]
+    },
+    {
+      "id": "encoder-fix",
+      "question": "How do I fix an encoder mismatch, and which part is the encoder?",
+      "expected_answer": "Run the calibration routine; the encoder is NR7-ENC-11.",
+      "evidence": [
+        {
+          "document": "nr7_maintenance.docx",
+          "text": "Encoder mismatch | Run the calibration routine"
+        },
+        {
+          "document": "parts.csv",
+          "text": "NR7-ENC-11 | name: Rotary encoder"
+        }
+      ]
+    },
+    {
+      "id": "vacation",
+      "question": "How many vacation days do employees get?",
+      "answerable": false
+    },
+    {
+      "id": "salary",
+      "question": "What does a robotics engineer earn?",
+      "answerable": false
+    },
+    {
+      "id": "e500",
+      "question": "What does error E-500 mean?",
+      "answerable": false
+    },
+    {
+      "id": "capital",
+      "question": "What is the capital of France?",
+      "answerable": false
+    },
+    {
+      "id": "ceo",
+      "question": "Who is the chief executive of Northwind Robotics?",
+      "answerable": false
+    }
+  ]
+}

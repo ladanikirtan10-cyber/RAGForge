@@ -10,7 +10,10 @@ requires-python = ">=3.11"
 dynamic = ["dependencies"]
 
 [tool.setuptools.packages.find]
-include = ["rag_engine*"]
+include = ["rag_engine*", "evaluation*", "backend*"]
+
+[tool.setuptools.package-data]
+"evaluation.datasets" = ["*.json"]
 
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt"] }
@@ -41,4 +44,4 @@ convention = "google"
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["rag_engine", "scripts"]
+files = ["rag_engine", "evaluation", "scripts"]

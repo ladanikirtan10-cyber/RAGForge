@@ -5,3 +5,4 @@ pytest-cov>=6.0
 types-reportlab>=4.2
 reportlab>=4.2               # builds real PDFs for tests and sample documents
 ruff>=0.8
+pyarrow>=17                  # reads the SciFact benchmark
