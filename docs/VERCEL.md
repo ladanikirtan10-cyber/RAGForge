@@ -28,12 +28,21 @@ Search itself is the same code: the custom NumPy vector store, BM25, fusion and 
    `openssl rand -hex 32`, and `PORT` with the value `8000`.
 4. Deploy again.
 
-The AI Gateway needs no key: the API uses the short-lived identity token that Vercel adds to every request.
-Answers count against the account's AI Gateway credit. `RAGFORGE_LLM_MODEL` chooses another model.
+Search works from here on. Written answers need one more step, either of these:
+
+- **Vercel's AI Gateway**, the default. It needs no key, because the API uses the short-lived identity token that
+  Vercel adds to every request, but Vercel gives out its free credit only after a credit card has been added to
+  the account. Until then the chat says that the model server refused access. `RAGFORGE_LLM_MODEL` chooses
+  another model.
+- **Any other OpenAI-compatible provider.** Set `RAGFORGE_LLM_BASE_URL`, `RAGFORGE_LLM_MODEL` and
+  `RAGFORGE_LLM_API_KEY`, and deploy again. The key then replaces the identity token.
+
+When a model server refuses a request, its reason is in the log as `model_server_refused`.
 
 ## Limits
 
-- After a quiet period the first request is slow, because a server has to start and load the models.
+- After a quiet period the first request is slow, because a server has to start and load the models:
+  22 seconds in a test on the live site.
 - A request may take five minutes. In a test with one processor and 2 GB of memory, as on the free plan, a text
   of 850,000 characters took 54 seconds to index. Large benchmarks belong on your own machine.
 - Work that is cut off is marked as failed when the next server starts, ten minutes later at the earliest.

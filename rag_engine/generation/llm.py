@@ -145,7 +145,7 @@ class _HTTPModel:
                 f"The model {self.name!r} is not available on the server.", code="llm_model_missing"
             )
         if response.status_code in (401, 403):
-            return LLMError("The model server refused the API key.", code="llm_unauthorized")
+            return LLMError("The model server refused access.", code="llm_unauthorized")
         if response.status_code in (402, 429):
             return LLMError(
                 "The model server has reached its limit. Try again later.", code="llm_unavailable"

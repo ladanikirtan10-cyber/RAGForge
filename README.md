@@ -6,7 +6,13 @@ Upload documents, ask questions about them, and see for every answer which passa
 ranked and which ones it cites.
 
 RAGForge is a Retrieval-Augmented Generation platform built from scratch, without LangChain, LlamaIndex, Haystack
-or a vector database. It runs entirely on your own machine.
+or a vector database. With Docker it runs entirely on your own machine.
+
+**Live site: [ragforge-liard.vercel.app](https://ragforge-liard.vercel.app)**
+
+Create an account with any email address and upload a document. The first visit after a quiet period takes about
+half a minute. Search, the retrieval explorer, the chunking lab and evaluation work there; written answers in the
+chat are not switched on yet. It is a public demo, so do not upload anything confidential.
 
 ![Retrieval explorer: lines follow each passage from its first rank to its last](docs/images/explorer.png)
 
