@@ -1,5 +1,5 @@
 # Runtime dependencies. Each phase adds only what it uses.
-pypdf[crypto]>=6.0,<7        # PDF parsing; [crypto] enables AES-encrypted files
+pypdf[crypto]>=7.2,<8        # PDF parsing; [crypto] enables AES-encrypted files
 python-docx>=1.1,<2          # DOCX package reading
 numpy>=2.0,<3                # vector arithmetic
 sentence-transformers>=5.0   # inference with pretrained embedding and reranking models
