@@ -1,11 +1,14 @@
 """Language model providers behind one small interface."""
 
 import json
+import logging
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 _TIMEOUT = httpx.Timeout(10, read=300)  # a local model may take minutes to load
 
@@ -130,6 +133,13 @@ class _HTTPModel:
         )
 
     def _status_error(self, response: httpx.Response) -> LLMError:
+        reason = response.read().decode("utf-8", "replace")
+        if key := response.request.headers.get("Authorization", "").removeprefix("Bearer "):
+            reason = reason.replace(key, "[key]")
+        logger.warning(
+            "model_server_refused",
+            extra={"status": response.status_code, "reason": reason[:500]},
+        )
         if response.status_code == 404:
             return LLMError(
                 f"The model {self.name!r} is not available on the server.", code="llm_model_missing"

@@ -148,3 +148,13 @@ def test_a_used_up_limit_is_explained(status):
     with pytest.raises(LLMError, match="limit") as error:
         model.list_models()
     assert error.value.code == "llm_unavailable"
+
+
+def test_a_refusal_is_logged_with_its_reason_but_without_the_key(caplog):
+    model = openai(lambda r: httpx.Response(403, text="add a payment method (key: secret)"))
+    with pytest.raises(LLMError) as caught:
+        model.generate(MESSAGES, CONFIG)
+    assert "payment" not in str(caught.value)
+    (record,) = caplog.records
+    assert record.getMessage() == "model_server_refused"
+    assert (record.status, record.reason) == (403, "add a payment method (key: [key])")
