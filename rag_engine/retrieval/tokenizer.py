@@ -20,10 +20,11 @@ STOP_WORDS = frozenset(
 def tokenize(text: str) -> list[str]:
     """Return the lower-case terms of ``text``, in order.
 
-    Compound terms give themselves and their parts: "E-104" becomes ``e-104``, ``e`` and ``104``.
-    The whole code is rare, so an exact match on it scores highly, while a search for "104" still
-    finds it. Chinese and Japanese text, which has no spaces, becomes overlapping pairs of
-    characters.
+    Compound terms give themselves and their parts: "NR-104" becomes ``nr-104``, ``nr`` and
+    ``104``. The whole code is rare, so an exact match on it scores highly, while a search for
+    "104" still finds it. Single letters are left out, or "E-104" would match "E-221".
+
+    Chinese and Japanese text, which has no spaces, becomes overlapping pairs of characters.
     """
     terms: list[str] = []
     for word in _WORD.findall(unicodedata.normalize("NFKC", text).casefold()):
@@ -33,7 +34,7 @@ def tokenize(text: str) -> list[str]:
                 terms.extend(pairs or [piece])
                 continue
             terms.append(piece)
-            parts = [part for part in _PART.split(piece) if part]
+            parts = _PART.split(piece)
             if len(parts) > 1:
-                terms.extend(parts)
+                terms.extend(part for part in parts if len(part) > 1 or part.isdigit())
     return terms

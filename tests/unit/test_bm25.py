@@ -11,7 +11,7 @@ from rag_engine.retrieval.tokenizer import tokenize
     [
         ("Robot ARM", ["robot", "arm"]),
         ("na\u00efve \uff21\uff22\uff23", ["na\u00efve", "abc"]),
-        ("Error E-104.", ["error", "e-104", "e", "104"]),
+        ("Error E-104.", ["error", "e-104", "104"]),
         ("see foo_bar.baz()", ["see", "foo_bar.baz", "foo", "bar", "baz"]),
         ("don't", ["don't"]),
         ("3.5 kg", ["3.5", "3", "5", "kg"]),

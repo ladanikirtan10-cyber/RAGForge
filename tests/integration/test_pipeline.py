@@ -121,11 +121,23 @@ def test_labels_in_earlier_answers_are_not_shown_again(build):
     assert llm.prompts[1][2].content == "Blue. Done."
 
 
-def test_an_unusable_rewrite_falls_back_to_the_question(build):
+@pytest.mark.parametrize(
+    ("question", "rewrite", "searched"),
+    [
+        ("arm oil?", "  ", "arm oil?"),
+        ("arm oil?", "x" * 1000, "arm oil?"),
+        # Small models repeat an earlier question instead of the last one.
+        ("What is the arm oil?", "What does error E-500 mean?", "What is the arm oil?"),
+        ("arm oil?", "Last question: When does the arm need oil?", "When does the arm need oil?"),
+        ("arm oil?", '"When does the arm need oil?"', "When does the arm need oil?"),
+        ("And how often is that?", "How often is the arm oiled?", "How often is the arm oiled?"),
+    ],
+)
+def test_only_usable_rewrites_replace_the_question(build, question, rewrite, searched):
     history = [ChatMessage("user", "x"), ChatMessage("assistant", "y")]
-    pipeline, _ = build("  ", "Oil it [1].")
-    result = pipeline.answer("arm oil?", "kb", NO_RERANK, source_names=NAMES, history=history)
-    assert result.search_query == "arm oil?"
+    pipeline, _ = build(rewrite, "Oil it [1].")
+    result = pipeline.answer(question, "kb", NO_RERANK, source_names=NAMES, history=history)
+    assert result.search_query == searched
 
 
 def test_streaming_yields_the_text_and_then_the_checked_answer(build):

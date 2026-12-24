@@ -26,10 +26,12 @@ from rag_engine.generation.prompts import (
 )
 from rag_engine.ingestion import DocumentIngestor, IngestedDocument
 from rag_engine.reranking import PassageScorer, RankedPassage, rerank, without_reranking
-from rag_engine.retrieval import RetrievalConfig, Retriever
+from rag_engine.retrieval import RetrievalConfig, Retriever, tokenize
+from rag_engine.retrieval.tokenizer import STOP_WORDS
 
 _HISTORY_MESSAGES = 6
 _LONGEST_REWRITE = 500
+_REWRITE_LABEL = re.compile(r"^(?:(?:last|rewritten) )?question:\s*", re.IGNORECASE)
 _LABEL = re.compile(r"\s*\[\d+\]")
 
 
@@ -305,8 +307,14 @@ class RAGPipeline:
         self, question: str, history: Sequence[ChatMessage], config: GenerationConfig
     ) -> str:
         """Turn a follow-up into a question that can be searched for on its own."""
-        rewritten = self._llm.generate(rewrite_messages(question, history), config).strip()
-        return rewritten if 0 < len(rewritten) <= _LONGEST_REWRITE else question
+        reply = self._llm.generate(rewrite_messages(question, history), config)
+        rewritten = _REWRITE_LABEL.sub("", reply.strip()).strip('" ')
+        if not 0 < len(rewritten) <= _LONGEST_REWRITE:
+            return question
+        # Small models sometimes return an earlier question. A real rewrite keeps the words.
+        words = set(tokenize(question)) - STOP_WORDS
+        kept = words & set(tokenize(rewritten))
+        return rewritten if 2 * len(kept) >= len(words) else question
 
 
 @contextmanager
