@@ -19,7 +19,7 @@
 
 ## Pending
 
-- First download of the language model by the Ollama container
+- First downloads of the reranking and language models inside the containers
 - The items under *Later* in the [checklist](docs/IMPLEMENTATION_CHECKLIST.md#later)
 
 ## Known bugs

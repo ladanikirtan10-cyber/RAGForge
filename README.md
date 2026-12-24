@@ -74,7 +74,8 @@ openssl rand -hex 32
 docker compose up --build --detach
 ```
 
-The first start downloads the retrieval models (about 200 MB) and the language model (1.9 GB). Follow the latter with:
+The first start downloads the embedding model and the language model (1.9 GB). The reranking model follows at the first
+question, which therefore takes longer. Follow the latter with:
 
 ```bash
 docker compose logs --follow ollama-model
@@ -137,7 +138,7 @@ python -m backend.app.database.migrate
 ollama pull qwen2.5:3b
 ```
 
-**6. Start the backend.** It downloads the embedding and reranking models the first time.
+**6. Start the backend.** It downloads the embedding model the first time, and the reranking model at the first question.
 
 ```bash
 uvicorn backend.app.main:create_app --factory --port 8000

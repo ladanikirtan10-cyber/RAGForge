@@ -26,7 +26,8 @@ In a clean clone: both images build, all containers become healthy, a browser go
 accounts, documents and vectors survive `docker compose down` and a new start.
 
 On GitHub, CI built the images on a clean machine and started them. That covers the default PyTorch index and the
-download of the retrieval models.
+download of the embedding model.
 
-Not tested: the first download of the language model by the Ollama container. The environment this was built in had
-no internet access inside containers, so the model was copied into the volume, and CI runs without a language model.
+Not tested: the first downloads of the reranking model, which happens at the first search that uses it, and of the
+language model by the Ollama container. The environment this was built in had no internet access inside containers, so
+both were copied into the volumes. CI asks no questions.
