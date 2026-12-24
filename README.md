@@ -46,7 +46,15 @@ Every number can be [reproduced](docs/EVALUATION.md) with two commands.
 
 You need Docker with Compose, about 12 GB of free disk space and 8 GB of memory.
 
-**1. Clone the repository and enter it.** The address is shown under *Code* on GitHub.
+**1. Clone the repository:**
+
+```bash
+git clone https://github.com/ladanikirtan10-cyber/RAGForge.git
+```
+
+```bash
+cd RAGForge
+```
 
 **2. Create the configuration:**
 

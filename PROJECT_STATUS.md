@@ -19,8 +19,7 @@
 
 ## Pending
 
-- First run of the CI workflow on GitHub
-- First image build with the default PyTorch index, and first model download inside the containers
+- First download of the language model by the Ollama container
 - The items under *Later* in the [checklist](docs/IMPLEMENTATION_CHECKLIST.md#later)
 
 ## Known bugs
@@ -38,10 +37,10 @@ Last run 2026-12-24 on Python 3.13:
 | API tests on PostgreSQL 16 | 88 passed |
 | Frontend tests | 30 passed |
 | Ruff, mypy (strict), ESLint, TypeScript | no findings |
+| [CI on GitHub](https://github.com/ladanikirtan10-cyber/RAGForge/actions): Python 3.11 and 3.13, frontend, containers | first run passed |
 | End-to-end demo with real models, in Docker | completed: 5 questions, 3 answered and 2 rightly refused |
 
 ## Next tasks
 
-1. Push to GitHub and check the first CI run.
-2. OCR for scanned PDFs.
-3. A time limit for parsing.
+1. OCR for scanned PDFs.
+2. A time limit for parsing.

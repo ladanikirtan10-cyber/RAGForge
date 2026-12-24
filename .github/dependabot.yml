@@ -3,6 +3,13 @@ updates:
   - package-ecosystem: pip
     directory: /
     schedule: { interval: weekly }
+    # Leaves ranges in requirements.txt alone while they still allow the new version.
+    versioning-strategy: increase-if-necessary
+    # constraints.txt also pins indirect packages, which have to fit the direct ones.
+    allow:
+      - dependency-type: direct
+    groups:
+      python: { patterns: ["*"] }
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly }

@@ -74,7 +74,7 @@ A box is ticked only when the item is implemented, tested and has been run.
 
 - [x] Rate limiting and security review
 - [x] Dockerfiles, Compose, health checks, volumes
-- [x] GitHub Actions workflow (linted; first run on GitHub is still to come)
+- [x] GitHub Actions workflow
 - [x] Complete setup guide
 - [x] End-to-end demonstration with real models (`scripts/demo.py`)
 

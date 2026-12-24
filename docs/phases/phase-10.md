@@ -25,10 +25,8 @@ Expected: three healthy containers, and RAGForge at <http://localhost:8080>.
 In a clean clone: both images build, all containers become healthy, a browser goes through every page, and
 accounts, documents and vectors survive `docker compose down` and a new start.
 
-Three things could not be tested in the environment this was built in:
+On GitHub, CI built the images on a clean machine and started them. That covers the default PyTorch index and the
+download of the retrieval models.
 
-- **The PyTorch index in the Dockerfile.** Its download host was blocked. The image was built with the same PyTorch
-  version from PyPI instead (`TORCH_INDEX=https://pypi.org/simple`), which is far larger.
-- **Model downloads inside the containers.** They had no internet access, so the models were copied into the volumes.
-- **The CI workflow on GitHub.** Its syntax was checked with actionlint and its commands were run by hand, but it
-  has not run there yet.
+Not tested: the first download of the language model by the Ollama container. The environment this was built in had
+no internet access inside containers, so the model was copied into the volume, and CI runs without a language model.
