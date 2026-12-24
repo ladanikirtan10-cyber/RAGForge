@@ -641,6 +641,7 @@
       "required": false,
       "schema": {
        "type": "integer",
+       "maximum": 1000000000,
        "minimum": 0,
        "description": "Items to skip",
        "default": 0,
@@ -836,6 +837,7 @@
       "required": false,
       "schema": {
        "type": "integer",
+       "maximum": 1000000000,
        "minimum": 0,
        "description": "Items to skip",
        "default": 0,
@@ -1271,6 +1273,7 @@
       "required": false,
       "schema": {
        "type": "integer",
+       "maximum": 1000000000,
        "minimum": 0,
        "description": "Items to skip",
        "default": 0,
@@ -1673,6 +1676,7 @@
       "required": false,
       "schema": {
        "type": "integer",
+       "maximum": 1000000000,
        "minimum": 0,
        "description": "Items to skip",
        "default": 0,

@@ -241,3 +241,9 @@ def test_chunking_preview(client, auth, kb, strategy):
 )
 def test_invalid_previews_are_refused(client, auth, body):
     assert client.post("/api/chunking/preview", json=body, headers=auth).status_code == 422
+
+
+@pytest.mark.parametrize("path", ["documents", "conversations", "evaluation/results"])
+def test_offsets_the_database_cannot_count_to_are_refused(client, auth, path):
+    response = client.get(f"/api/{path}", params={"offset": 2**63}, headers=auth)
+    assert response.status_code == 422
