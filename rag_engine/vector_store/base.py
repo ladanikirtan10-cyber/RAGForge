@@ -66,6 +66,9 @@ class VectorStore(Protocol):
     def get(self, chunk_id: str) -> VectorEntry | None:
         """Return one stored vector."""
 
+    def chunk_ids(self) -> list[str]:
+        """Return the IDs of all stored vectors."""
+
     def delete(self, chunk_ids: Iterable[str]) -> int:
         """Delete vectors, ignoring unknown IDs. Returns how many were deleted."""
 

@@ -131,6 +131,11 @@ class NumpyVectorStore:
                 self._matrix[row].copy(),
             )
 
+    def chunk_ids(self) -> list[str]:
+        """Return the IDs of all stored vectors."""
+        with self._lock:
+            return list(self._chunk_ids)
+
     def delete(self, chunk_ids: Iterable[str]) -> int:
         """Delete vectors, ignoring unknown IDs. Returns how many were deleted."""
         with self._lock:
