@@ -1,6 +1,6 @@
 # The API for Vercel, see docs/VERCEL.md. Unlike backend.Dockerfile it keeps nothing on its disk
 # and carries the models, because Vercel starts and stops servers as needed.
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
